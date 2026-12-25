@@ -1,0 +1,3 @@
+# Proposed architecture
+
+Separate pure calendar arithmetic, date validation, civil-date conversion, formatting, astronomical observations, and presentation. Proposed TypeScript core with no network dependency; web/PWA interface consumes the core. Store canonical civil date or explicit instant plus timezone as appropriate. Distinguish regular dates from intercalary dates. External calendar adapters must not seed legacy holidays or festivals. Astronomy is optional and must include source, uncertainty and timezone. No external calls needed for civil conversion. Test round trips, leap boundaries, DST, invalid dates and long-range behavior.
