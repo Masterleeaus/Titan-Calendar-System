@@ -24,3 +24,17 @@ export function journeyPosition(input,civilDate){
  if(phase==='active'){try{nextReview=fromOffset(next)}catch(e){if(!(e instanceof RangeError))throw e;}}
  return {offset,day:offset+1,phase,reviewDue:phase==='active'&&offset>0&&remainder===0,nextReview};
 }
+
+const journeyFields=['id','name','startDate','purpose','reviewEvery','status'];
+export function validateStoredJourney(record){
+ const valid=validateJourney(record);
+ if(Object.keys(record).length!==journeyFields.length||journeyFields.some(k=>!Object.hasOwn(record,k)||record[k]!==valid[k]))throw new RangeError('Unsupported stored journey');
+ return valid;
+}
+export function planJourneyWrite(before,current,after){
+ const next=validateStoredJourney(after);
+ if(before===null){if(current!==undefined)throw new Error('Journey already exists');return next;}
+ const prior=validateStoredJourney(before);
+ if(!current||next.id!==prior.id||JSON.stringify(validateStoredJourney(current))!==JSON.stringify(prior))throw new Error('Concurrent journey change');
+ return next;
+}
