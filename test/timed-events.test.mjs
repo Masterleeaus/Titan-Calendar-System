@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validateEvent,timedConflicts,encodeEvents,decodeEvents} from '../src/event-store.mjs';
+const a={id:'a',title:'Appointment',allDay:false,start:'2026-12-26T01:00:00.000Z',end:'2026-12-26T02:00:00.000Z'};
+test('timed round trip',()=>assert.deepEqual(decodeEvents(encodeEvents([a])),[a]));
+test('reject reversed interval',()=>assert.throws(()=>validateEvent({...a,end:a.start})));
+test('reject ambiguous local instant',()=>assert.throws(()=>validateEvent({...a,start:'2026-12-26T01:00'})));
+test('overlap detected',()=>assert.equal(timedConflicts(a,[{...a,id:'b'}]).length,1));
+test('adjacent interval allowed',()=>assert.equal(timedConflicts(a,[{...a,id:'b',start:a.end,end:'2026-12-26T03:00:00.000Z'}]).length,0));
+test('self excluded',()=>assert.equal(timedConflicts(a,[a]).length,0));
