@@ -1,6 +1,6 @@
 // Reference is a coordinate, not a beginning of time.
 const DAY = 86400000;
-const REFERENCE = Date.UTC(2026, 11, 25);
+const REFERENCE = Date.UTC(2026,11,26);
 export function toOffset(iso) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) throw new RangeError('Expected YYYY-MM-DD');
   const ms = Date.parse(iso + 'T00:00:00Z');
