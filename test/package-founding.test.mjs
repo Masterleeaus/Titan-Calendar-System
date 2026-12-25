@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
+import vm from 'node:vm';
 const script=fileURLToPath(new URL('../scripts/package-founding.mjs',import.meta.url));
 const staticNames=['manifest.webmanifest','horizon-192.png','horizon-512.png','pwa.mjs','assistant-ui.mjs','local-assistant.mjs'];
 const names=['hero.webp','calendar.webp','reflection.webp','goals.webp','journey.webp','media.webp'];
@@ -15,3 +16,18 @@ test('complete package records verifiable payload hashes',t=>{const {cwd,result}
 test('rejects missing, header-only, or truncated chunk payload',t=>{for(const change of [cwd=>rmSync(join(cwd,'founding','horizon-art','hero.webp')),cwd=>writeFileSync(join(cwd,'founding','horizon-art','hero.webp'),framed.subarray(0,12)),cwd=>{const bad=Buffer.from(framed);bad.writeUInt32LE(999,16);writeFileSync(join(cwd,'founding','horizon-art','hero.webp'),bad); }]) assert.notEqual(run(t,change).result.status,0);});
 
 test('PWA manifest and worker are packaged with icons and versioned local shell',t=>{const {cwd,result}=run(t);assert.equal(result.status,0,result.stderr);const root=join(cwd,'dist-founding');const m=JSON.parse(readFileSync(join(root,'manifest.webmanifest'),'utf8'));assert.equal(m.display,'standalone');for(const i of m.icons)assert.equal(readFileSync(join(root,i.src)).subarray(1,4).toString(),'PNG');const sw=readFileSync(join(root,'sw.js'),'utf8');assert.match(sw,/infinite-horizon-founding-/);assert.match(sw,/local-assistant\.mjs/);assert.match(sw,/horizon-art\/hero\.webp/);assert.match(sw,/req.method!==['"]GET/);});
+
+test('founding worker installs full shell, supports offline navigation, and ignores external requests',async t=>{
+ const {cwd,result}=run(t);assert.equal(result.status,0,result.stderr);
+ const sw=readFileSync(join(cwd,'dist-founding','sw.js'),'utf8'),handlers=new Map(),origin='https://horizon.example.test';
+ const cached={kind:'cached'},installed=[],removed=[];
+ vm.runInNewContext(sw,{URL,self:{location:{href:origin+'/sw.js'},clients:{claim:async()=>{}},addEventListener:(name,fn)=>handlers.set(name,fn)},caches:{open:async()=>({addAll:async urls=>installed.push(...urls),match:async()=>cached}),keys:async()=>['infinite-horizon-founding-old','horizon-shell-other'],delete:async k=>removed.push(k)},fetch:async()=>{throw Error('offline');}});
+ let promise;handlers.get('install')({waitUntil:p=>promise=p});await promise;
+ assert.ok(installed.includes(origin+'/horizon-art/hero.webp'));assert.ok(installed.includes(origin+'/local-assistant.mjs'));
+ handlers.get('activate')({waitUntil:p=>promise=p});await promise;assert.deepEqual(removed,['infinite-horizon-founding-old']);
+ function request(url,method='GET',mode='navigate'){let p;handlers.get('fetch')({request:{url,method,mode},respondWith:r=>p=r});return p;}
+ assert.equal(await request(origin+'/?view=1'),cached);
+ assert.equal(await request(origin+'/horizon-art/hero.webp','GET','cors'),cached);
+ assert.equal(request('https://external.example.test/model'),undefined);
+ assert.equal(request(origin+'/','POST'),undefined);
+});
