@@ -1,16 +1,16 @@
 import {useEffect,useRef,useState} from 'react';
 import {db} from './db';
-import {readingQueue,addReadingLink} from './media-queue.mjs';
+import {storedReadingQueue,addReadingLink,removeReadingLink} from './media-queue.mjs';
 import {filterReadingQueue,readingFacets} from './media-filter.mjs';
 type Link={title:string;topic:string;url:string;source:string};
 const key='individual-media-reading-queue-v1';
 async function readQueue():Promise<Link[]>{
  const record=await db.metadata.get(key);
- return readingQueue(record?JSON.parse(record.value):[]);
+ return storedReadingQueue(record?JSON.parse(record.value):[]);
 }
 async function changeQueue(change:(items:Link[])=>Link[]):Promise<Link[]>{
  return db.transaction('rw',db.metadata,async()=>{
-  const next=readingQueue(change(await readQueue()));
+  const next=storedReadingQueue(change(await readQueue()));
   await db.metadata.put({key,value:JSON.stringify(next)});
   return next;
  });
@@ -31,7 +31,7 @@ export default function IndividualMedia(){
  async function apply(change:(items:Link[])=>Link[]):Promise<boolean>{
   if(!ready||saving.current)return false;
   saving.current=true;setBusy(true);setError('');
-  try{setLinks(await changeQueue(change));return true}catch{setError('Could not save the link. Check the URL, duplicate entries or local storage.');return false}finally{saving.current=false;setBusy(false)}
+  try{setLinks(await changeQueue(change));return true}catch{setError('Could not save the link. Check the URL, duplicate entries or local storage; reload if changed in another tab.');return false}finally{saving.current=false;setBusy(false)}
  }
  const facets=readingFacets(links);
  const visible:Link[]=filterReadingQueue(links,{query,topic:filterTopic,source:filterSource});
@@ -41,7 +41,7 @@ export default function IndividualMedia(){
  {error&&<p role="alert">{error}</p>}
  {ready&&links.length===0&&<p>No saved links yet. Add an article, creator or primary source you want to revisit.</p>}
  {ready&&links.length>0&&<fieldset><legend>Find saved media</legend><label>Search<input type="search" value={query} onChange={e=>setQuery(e.target.value)}/></label><label>Topic<select value={filterTopic} onChange={e=>setFilterTopic(e.target.value)}><option value="">All topics</option>{[...new Set([filterTopic,...facets.topics])].filter(Boolean).map(t=><option key={t}>{t}</option>)}</select></label><label>Source<select value={filterSource} onChange={e=>setFilterSource(e.target.value)}><option value="">All sources</option>{[...new Set([filterSource,...facets.sources])].filter(Boolean).map(s=><option key={s}>{s}</option>)}</select></label><button type="button" onClick={()=>{setQuery('');setFilterTopic('');setFilterSource('')}}>Clear filters</button><p role="status">{visible.length} of {links.length} saved links</p></fieldset>}
- <ul>{visible.map(link=><li key={link.url}><a href={link.url} target="_blank" rel="noopener noreferrer">{link.title}</a> · {link.source}{link.topic&&' · '+link.topic} <button type="button" disabled={busy} onClick={()=>void apply(items=>items.filter(item=>item.url!==link.url))}>Remove</button></li>)}</ul>
+ <ul>{visible.map(link=><li key={link.url}><a href={link.url} target="_blank" rel="noopener noreferrer">{link.title}</a> · {link.source}{link.topic&&' · '+link.topic} <button type="button" disabled={busy} onClick={()=>void apply(items=>removeReadingLink(items,link))}>Remove</button></li>)}</ul>
  <form onSubmit={async e=>{e.preventDefault();if(await apply(items=>addReadingLink(items,{title,url,topic}))){setTitle('');setUrl('');setTopic('')}}}>
  <fieldset disabled={!ready||busy}><legend>Add a source or article</legend>
  <label>Title<input required maxLength={200} value={title} onChange={e=>setTitle(e.target.value)}/></label>
