@@ -28,3 +28,6 @@
 - #36 adaptive rhythms and preventative planning
 
 Core must run offline without AI. Briefing is optional and network-dependent, but part of the full product experience. Verify evidence before ranking; no absolute truth certification. Release gates require tests, privacy, accessibility and interoperability. No implementation claims without verification.
+
+## Implementation coordination
+[Active issue dependency map](IMPLEMENTATION-DEPENDENCIES.md). Independent modules may proceed concurrently; release acceptance requires verified integration.
