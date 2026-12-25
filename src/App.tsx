@@ -1,3 +1,4 @@
+import DecisionJournal from './DecisionJournal';
 import IndividualMedia from './IndividualMedia';
 import LessonReview from './LessonReview';
 import Goals from './Goals';
@@ -45,6 +46,7 @@ export default function App(){
  <ul>{stored.events.filter(e=>e.start.slice(0,10)===date).map(e=><li key={e.id}>{e.title}{!e.allDay&&` · ${e.start.slice(11,16)}–${e.end?.slice(11,16)} UTC`} <button type="button" disabled={!ready||busy||!!stored.error} onClick={()=>{if(editing&&editing!==e.id&&!window.confirm('Discard current appointment edits?'))return;setEditing(e.id);setEditDate(e.start.slice(0,10));setFormError('');setTitle(e.title);setTimed(!e.allDay);if(!e.allDay){setStartTime(e.start.slice(11,16));setEndTime(e.end?.slice(11,16)??'10:00')}}}>Edit</button> <button type="button" disabled={!ready||busy||!!stored.error} onClick={async()=>{if(await save(stored.events.filter(x=>x.id!==e.id))&&editing===e.id)resetEventForm();}}>Remove</button></li>)}</ul>
  {pair&&<Today key={date} date={date} events={stored.events} navigationGuard={reviewNavigationGuard}/>}
  {pair&&<LessonReview key={date} date={date}/>}
+ {pair&&<DecisionJournal date={date}/>}
  <Goals/>
  <Button onPress={()=>setShowSchedule(v=>!v)}>{showSchedule?'Hide':'Show'} civil schedule</Button>
  {showSchedule&&<FullCalendar plugins={[dayGridPlugin,timeGridPlugin]} timeZone="UTC" initialView="dayGridMonth" initialDate={pair?date:undefined} key={date} headerToolbar={{left:'prev,next today',center:'title',right:'dayGridMonth,timeGridWeek'}} events={stored.events}/>}
