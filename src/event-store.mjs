@@ -25,3 +25,15 @@ export function timedConflicts(candidate,events){
  if(c.allDay)return [];
  return events.map(validateEvent).filter(e=>!e.allDay&&e.id!==c.id&&e.start<c.end&&c.start<e.end);
 }
+
+// Keep exact instants unchanged by the minute-resolution editor, including overnight dates.
+export function eventFromForm({id,title,date,timed,startTime,endTime},original){
+ const prior=original?validateEvent(original):null;
+ if(prior&&(prior.id!==id||prior.start.slice(0,10)!==date))throw new RangeError('Original appointment mismatch');
+ if(!timed)return validateEvent({id,title,start:date,allDay:true});
+ const priorTimed=prior?.allDay===false?prior:null;
+ const start=priorTimed&&priorTimed.start.slice(11,16)===startTime?priorTimed.start:date+'T'+startTime+':00.000Z';
+ const endDate=priorTimed?priorTimed.end.slice(0,10):date;
+ const end=priorTimed&&priorTimed.end.slice(11,16)===endTime?priorTimed.end:endDate+'T'+endTime+':00.000Z';
+ return validateEvent({id,title,start,end,allDay:false});
+}
