@@ -38,3 +38,26 @@ export function summarizeAppointmentPreview(events,current){
  }
  return {total:events.length,allDay:events.filter(e=>e.allDay).length,timed:events.filter(e=>!e.allDay).length,identical,sameIdChanged,unseen,overlapping};
 }
+
+function canonicalRows(rows){
+ if(!Array.isArray(rows))throw new Error('Invalid appointment snapshot.');
+ const canonical=rows.map(canonicalEvent);
+ if(new Set(canonical.map(e=>e.id)).size!==canonical.length)throw new Error('Duplicate appointment IDs.');
+ return canonical;
+}
+function snapshot(rows){
+ return JSON.stringify(canonicalRows(rows).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0));
+}
+// Full compare-and-swap inside one transaction; unsupported existing records fail closed.
+export async function importAppointments(db,raw,expected){
+ const rows=parseAppointmentPreview(raw),before=snapshot(expected);
+ return db.transaction('rw',db.events,async()=>{
+  const latest=await db.events.toArray();
+  if(snapshot(latest)!==before)throw new Error('Saved appointments changed; reload before importing.');
+  const summary=summarizeAppointmentPreview(rows,latest);
+  if(summary.sameIdChanged||summary.overlapping)throw new Error('Appointment conflict; nothing imported.');
+  const ids=new Set(latest.map(e=>e.id)),add=rows.filter(e=>!ids.has(e.id));
+  if(add.length)await db.events.bulkAdd(add);
+  return db.events.toArray();
+ });
+}
