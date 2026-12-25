@@ -7,5 +7,5 @@ if(install&&status){
  window.addEventListener('appinstalled',()=>{deferred=null;update();});
  install.addEventListener('click',async()=>{if(!deferred)return;const prompt=deferred;deferred=null;try{await prompt.prompt();await prompt.userChoice;}catch{}update();});
  update();
- if('serviceWorker' in navigator&&window.isSecureContext){navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(()=>navigator.serviceWorker.ready).then(()=>{document.getElementById('horizon-offline-status').textContent='Offline shell ready on this device.';}).catch(()=>{document.getElementById('horizon-offline-status').textContent='Offline shell not available; website still works online.';});}
+ if('serviceWorker' in navigator&&window.isSecureContext){navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(()=>{document.getElementById('horizon-offline-status').textContent='Offline setup requested. Browser storage and updates determine availability.';}).catch(()=>{document.getElementById('horizon-offline-status').textContent='Offline shell not available; website still works online.';});}
 }

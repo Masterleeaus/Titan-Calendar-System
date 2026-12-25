@@ -13,13 +13,14 @@ Run `node --test test/founding-preview.test.mjs` before deployment if Node is av
 
 ## Visual edition handoff
 
-The artwork-dependent edition requires the local `horizon-art/` files. From a clean checkout run `node scripts/package-founding.mjs`, then `cd dist-founding && sha256sum -c SHA256SUMS`. Hand off the complete packaged directory (HTML, six WebP assets and manifest), not HTML alone. The Founding visual release CI workflow packages these assets and uploads the verified artifact without deploying. Do not promote an incomplete package or use the HTML-only helper for the visual release.
+The installable visual edition requires the local artwork, web app manifest, icons, assistant modules, generated service worker and checksum list. From a clean checkout run `node scripts/package-founding.mjs`, then `cd dist-founding && sha256sum -c SHA256SUMS`. Hand off the complete packaged directory (HTML, six WebP assets, web manifest, two PNG icons, three modules, generated sw.js and SHA256SUMS), not HTML alone. Publish as a coherent release; retain the preceding complete package for rollback and never clear user storage to fix an update. The Founding visual release CI workflow packages these assets and uploads the verified artifact without deploying. Do not promote an incomplete package or use the HTML-only helper for the visual release.
 
 ## Acceptance
 
 - Open the actual public HTTPS URL on mobile and desktop. Confirm valid TLS, HTTP 200, no console errors and no third-party network dependencies.
 - Before Melbourne civil dawn on 26 December 2026, verify the page says awaiting founding dawn; after dawn verify 01.01.01 and the highlighted first day.
 - Confirm 28 visible cells, readable text, keyboard navigation and accurate preview limitations.
+- On a supported device, check install availability, initial online load, offline reload, update from the previous package and optional on-device model availability; distinguish real observations from mocked tests. No model is required to use the preview.
 - Record public URL, deployment commit, verification time and any failures in #75 and #76. Do not mark deployment complete without this evidence.
 
 The full React application is a separate release track. Keep the preview available until the full replacement passes its acceptance gates.

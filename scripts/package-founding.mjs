@@ -44,7 +44,7 @@ self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=
 self.addEventListener('fetch',event=>{
  const req=event.request,url=new URL(req.url);if(req.method!=='GET'||url.origin!==BASE.origin)return;
  if(req.mode==='navigate'&&(url.pathname===BASE.pathname||url.pathname===new URL('index.html',BASE).pathname)){
-  event.respondWith(fetch(req).then(r=>r.ok?r:caches.open(CACHE).then(c=>c.match(new URL('index.html',BASE).href)).then(c=>c||r)).catch(()=>caches.open(CACHE).then(c=>c.match(new URL('index.html',BASE).href))));return;
+  event.respondWith(caches.open(CACHE).then(c=>c.match(new URL('index.html',BASE).href)).then(r=>r||fetch(req)));return;
  }
  if(SHELL.includes(url.href))event.respondWith(caches.open(CACHE).then(c=>c.match(req)).then(r=>r||fetch(req)));
 });
