@@ -1,8 +1,8 @@
 import {useEffect,useRef,useState} from 'react';
 import {emptyReview} from './daily-review.mjs';
 import {loadDailyReview,putDailyReview,type DailyReview} from './db';
-type Props={date:string;events:{id:string;title:string;start:string}[]};
-export default function Today({date,events}:Props){
+type Props={date:string;navigationGuard:{current:()=>boolean};events:{id:string;title:string;start:string}[]};
+export default function Today({date,events,navigationGuard}:Props){
  const [state,setState]=useState<{review:DailyReview;error:string}>({review:emptyReview(date),error:''});
  const [ready,setReady]=useState(false);
  const [busy,setBusy]=useState(false);
@@ -12,6 +12,13 @@ export default function Today({date,events}:Props){
  const [draft,setDraft]=useState('');
  const [saved,setSaved]=useState(false);
  const r=state.review;
+ const dirty=JSON.stringify(r)!==JSON.stringify(baseline.current)||!!draft.trim();
+ useEffect(()=>{
+  navigationGuard.current=()=>!saving.current&&(!dirty||window.confirm('Discard unsaved daily reflection changes?'));
+  const warn=(event:BeforeUnloadEvent)=>{if(dirty||saving.current){event.preventDefault();event.returnValue='';}};
+  if(dirty||busy)window.addEventListener('beforeunload',warn);
+  return()=>{navigationGuard.current=()=>true;window.removeEventListener('beforeunload',warn);};
+ },[dirty,busy,navigationGuard]);
  function update(next:typeof r){if(state.error)return;setSaved(false);setState({review:next,error:''});}
  return <section aria-label="Daily cockpit"><h2>Daily plan and reflection</h2><p>{date}</p>
  <h3>Scheduled commitments</h3><ul>{events.filter(e=>e.start.slice(0,10)===date).map(e=><li key={e.id}>{e.title}</li>)}</ul>
