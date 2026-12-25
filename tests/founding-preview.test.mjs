@@ -60,3 +60,26 @@ test('reflection slider updates both calendar directions without changing the cu
  assert.equal(e.get('explore-forward').textContent,'01.01.00');
  assert.equal(e.get('explore-reverse').textContent,'01.01.02');
 });
+
+test('live observatory uses 364-day year and real dawn boundaries',()=>{
+ const e=renderAt('2026-12-25T20:00:00Z');
+ assert.equal(e.get('horizon-year-label').textContent,'Day 1 of 364');
+ assert.match(e.get('solar-percent').textContent,/^\d+%$/);
+ assert.match(e.get('horizon-next-month-date').textContent,/2027-01-23/);
+ assert.match(e.get('horizon-next-month').textContent,/^27d /);
+ const before=renderAt('2026-12-25T16:00:00Z');
+ assert.equal(before.get('horizon-year-label').textContent,'Founding not yet begun');
+ assert.match(before.get('horizon-next-month-date').textContent,/2026-12-26/);
+ const yearTwo=renderAt('2027-12-24T20:00:00Z');
+ assert.equal(yearTwo.get('horizon-year-label').textContent,'Day 1 of 364');
+});
+test('reflection orbit markers remain symmetric around the founding date',()=>{
+ const e=renderAt('2026-12-25T20:00:00Z');
+ const slider=e.get('mirror-slider');
+ for(const n of [-364,-182,0,182,364]){
+  slider.value=String(n);slider.listeners.input();
+  const past=e.get('mirror-past-dot'),future=e.get('mirror-future-dot');
+  assert.equal(Number(past.cx)+Number(future.cx),320);
+  assert.equal(past.cy,future.cy);
+ }
+});
