@@ -1,0 +1,45 @@
+import {useEffect,useRef,useState} from 'react';
+import {db} from './db';
+import {readingQueue,addReadingLink} from './media-queue.mjs';
+type Link={title:string;topic:string;url:string;source:string};
+const key='individual-media-reading-queue-v1';
+async function readQueue():Promise<Link[]>{
+ const record=await db.metadata.get(key);
+ return readingQueue(record?JSON.parse(record.value):[]);
+}
+async function changeQueue(change:(items:Link[])=>Link[]):Promise<Link[]>{
+ return db.transaction('rw',db.metadata,async()=>{
+  const next=readingQueue(change(await readQueue()));
+  await db.metadata.put({key,value:JSON.stringify(next)});
+  return next;
+ });
+}
+export default function IndividualMedia(){
+ const [links,setLinks]=useState<Link[]>([]);
+ const [title,setTitle]=useState('');
+ const [url,setUrl]=useState('');
+ const [topic,setTopic]=useState('');
+ const [ready,setReady]=useState(false);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState('');
+ const saving=useRef(false);
+ useEffect(()=>{let active=true;readQueue().then(items=>{if(active){setLinks(items);setReady(true)}}).catch(()=>{if(active)setError('Reading queue could not be opened. Existing data has not been overwritten.')});return()=>{active=false}},[]);
+ async function apply(change:(items:Link[])=>Link[]):Promise<boolean>{
+  if(!ready||saving.current)return false;
+  saving.current=true;setBusy(true);setError('');
+  try{setLinks(await changeQueue(change));return true}catch{setError('Could not save the link. Check the URL, duplicate entries or local storage.');return false}finally{saving.current=false;setBusy(false)}
+ }
+ return <section aria-label="Individual Media"><h2>Individual Media</h2>
+ <p>Your reading queue · saved on this device. Sources are selected by you, not independently verified. Nothing is fetched until you open a link.</p>
+ {!ready&&!error&&<p role="status">Opening reading queue…</p>}
+ {error&&<p role="alert">{error}</p>}
+ {ready&&links.length===0&&<p>No saved links yet. Add an article, creator or primary source you want to revisit.</p>}
+ <ul>{links.map(link=><li key={link.url}><a href={link.url} target="_blank" rel="noopener noreferrer">{link.title}</a> · {link.source}{link.topic&&' · '+link.topic} <button type="button" disabled={busy} onClick={()=>void apply(items=>items.filter(item=>item.url!==link.url))}>Remove</button></li>)}</ul>
+ <form onSubmit={async e=>{e.preventDefault();if(await apply(items=>addReadingLink(items,{title,url,topic}))){setTitle('');setUrl('');setTopic('')}}}>
+ <fieldset disabled={!ready||busy}><legend>Add a source or article</legend>
+ <label>Title<input required maxLength={200} value={title} onChange={e=>setTitle(e.target.value)}/></label>
+ <label>Link<input type="url" required maxLength={2048} value={url} onChange={e=>setUrl(e.target.value)}/></label>
+ <label>Topic (optional)<input maxLength={80} value={topic} onChange={e=>setTopic(e.target.value)}/></label>
+ <button type="submit">Save link</button></fieldset></form>
+ <p>Automatic feeds and evidence assessments are not active in this edition.</p></section>
+}
