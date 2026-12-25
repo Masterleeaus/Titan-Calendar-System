@@ -1,7 +1,7 @@
 import {validateReview,emptyReview} from './daily-review.mjs';
 import {validateGoals} from './goals.mjs';
 import Dexie, {type Table} from 'dexie';
-import {decodeEvents,encodeEvents} from './event-store.mjs';
+import {decodeEvents,encodeEvents,timedConflicts} from './event-store.mjs';
 export type LocalEvent={id:string;title:string;start:string;allDay:boolean;end?:string};
 export type Goal={id:string;title:string;status:'active'|'completed'|'paused';parentId:string|null};
 export type DailyReview={date:string;intention:string;commitments:{text:string;done:boolean}[];outcome:string;lesson:string;tomorrow:string};
@@ -36,7 +36,13 @@ export async function saveEventChanges(before:LocalEvent[],after:LocalEvent[]):P
    if(replacement)await db.events.put(replacement);else await db.events.delete(id);
   }
   for(const event of valid)if(!previous.has(event.id))await db.events.add(event);
-  return db.events.toArray();
+  const committed=await db.events.toArray();
+  for(const event of valid){
+   const old=previous.get(event.id);
+   if(old&&JSON.stringify(old)===JSON.stringify(event))continue;
+   if(timedConflicts(event,committed).length)throw new Error('Concurrent appointment overlap; reload');
+  }
+  return committed;
  });
 }
 
