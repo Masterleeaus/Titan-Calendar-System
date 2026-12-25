@@ -1,14 +1,14 @@
 # Titan Calendar System
 
-An independent civil calendar beginning on Gregorian 2026-12-25, designated **01.01.01 (day.month.year)**.
+A convergent civil calendar beginning on Gregorian 2026-12-25, designated **01.01.01 (day.month.year)**.
 
 ## Founding rules
 - No inherited holidays, festivals, religious or national observances, or historical commemorations are part of Titan Calendar.
 - Natural phenomena are observations, not prescribed celebrations.
-- The calendar is independent of belief, culture and hemisphere.
+- The calendar is inclusive across beliefs, cultures and hemispheres.
 
 ## Proposed baseline v0.1
-13 numbered months of 28 days, 52 seven-day weeks, one neutral intercalary day and a second when required for solar alignment. Month and weekday names remain undecided. Gregorian dates are interoperability references only.
+13 numbered months of 28 days, 52 seven-day weeks, one neutral intercalary day and a second when required for solar alignment. Month and weekday names remain undecided. Gregorian and other calendar dates are interoperability references with preserved provenance.
 
 ## Documentation
 - [Charter](docs/CHARTER.md)
@@ -18,3 +18,7 @@ An independent civil calendar beginning on Gregorian 2026-12-25, designated **01
 - [Roadmap](docs/ROADMAP.md)
 
 Status: foundational design; no production implementation yet. Proposed rules require validation before standard ratification.
+
+
+## Convergence principle
+Titan is a shared chronological framework for integration, not segregation or replacement. Existing calendars and traditions retain their validity in their own contexts. Differences should be mapped and integrated where meaningful, reinforcing shared understanding without forced uniformity. The native Titan calendar contains no inherited festivals or observances; optional external calendar views may represent them with clear provenance and user consent. Preserve source dates and semantics; never erase or overwrite external traditions. Astronomical cycles remain distinct observations rather than being forced into artificial agreement.
