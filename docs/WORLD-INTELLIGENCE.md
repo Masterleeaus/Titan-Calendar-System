@@ -1,7 +1,7 @@
 # World Intelligence Engine — daily briefing
-Status: proposed product extension to PRODUCT-ARCHITECTURE.md. Seventh engine connects external developments to personal goals, memory and planning.
+Status: proposed product extension to PRODUCT-ARCHITECTURE.md. Optional P2 extension connects external developments to personal goals, memory and planning.
 ## Onboarding and delivery
-User selects a few topics, custom questions, source preferences, exclusions, briefing length, cadence and delivery time. Finite daily briefing in Now, AI app and widget summary; optional notifications. User can adjust relevance and request competing interpretations. No infinite scroll or engagement optimisation.
+User selects a few topics, custom questions, source preferences, exclusions, briefing length, cadence and delivery time. Finite daily briefing in Today and optional widget summary; optional notifications. User can adjust relevance and request competing interpretations. No infinite scroll or engagement optimisation.
 ## Sources and ingestion
 Use permitted APIs, RSS, public publisher feeds, licensed aggregators, research repositories, official statistics and primary documents. YouTube videos/transcripts and Facebook public posts only through permitted access; platform content is a discovery lead, not proof. No private content without explicit permission. Respect access restrictions, copyright and attribution. Track source URL, publication/update time, author, retrieval time and original claims; deduplicate syndicated copies and identify independent corroboration.
 ## Evidence gate
@@ -11,8 +11,8 @@ Evidence gate first; rank eligible items by user relevance, actionable usefulnes
 ## Briefing
 Personal outlook, essential developments, topic updates, useful knowledge, opportunities/risks, relevant connections to goals, optional action suggestions. Each item includes concise summary, why it matters, evidence status, source links, date and uncertainty. No fabricated sources or claims. If nothing qualifies, say so. Corrections update prior briefing and notify when material, subject to preferences.
 ## Integration
-Typed records: source, item, claim, evidence link, verification assessment, topic preference, briefing, correction, saved knowledge, proposed action. Link to goals and lessons with consent; user approves calendar changes. Deterministic deduplication and ranking rules first; AI synthesis with claim-level citations and budget limits. Private personal context must not leak into external searches.
+Typed records: source, item, claim, evidence link, verification assessment, topic preference, briefing, correction, saved knowledge, proposed action. Link to goals and lessons with consent; user approves calendar changes. Deterministic deduplication and ranking rules first; Evidence review and deterministic ranking; optional AI is limited to preference or cycle proposals, not mandatory synthesis. Private personal context must not leak into external searches.
 ## Delivery
-MVP: topic onboarding, RSS/official sources, finite daily briefing with citations and evidence labels, feedback and correction history. Expansion: permitted YouTube/Facebook adapters, cross-source corroboration, contextual relevance, follow-up monitoring. Advanced: evidence graph, longitudinal topic tracking, recommendation outcome calibration.
+P2 initial briefing release: topic onboarding, RSS/official sources, finite daily briefing with citations and evidence labels, feedback and correction history. Expansion: permitted YouTube/Facebook adapters, cross-source corroboration, contextual relevance, follow-up monitoring. Advanced: evidence graph, longitudinal topic tracking, recommendation outcome calibration.
 ## Acceptance
 Every factual item has traceable sources; independent corroboration is distinguished from duplication; unsupported claims excluded or clearly labelled outside verified feed; user can change topics, disable feed and delete preferences; source failures visible; no automatic external actions; tests for stale information, conflicting reports, corrections and prompt injection in retrieved content.
