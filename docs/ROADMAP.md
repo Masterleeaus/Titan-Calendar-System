@@ -1,9 +1,30 @@
-# Implementation roadmap
+# Current implementation roadmap
 
-P0 — core MVP: #40 foundation/CI, #70 chronology and conformance, #6 native grid, #41 scheduling/ICS, #34 local data/privacy, #10 offline PWA, #31 Today, #32 goals, #33 capacity, #29 reflection, #73 preferences/accessibility, #55 release validation.
+## P0 — Offline core
+- #40 application foundation and CI
+- #70 signed chronology and conformance
+- #34 local data and privacy
+- #10 offline PWA shell
+- #41 scheduling and recurrence
+- #6 native calendar grid
+- #73 inclusive preferences and onboarding
+- #32 goals and commitments
+- #33 capacity and conflict checks
+- #29 reflection and journal
+- #31 Today cockpit
+- #55 release acceptance
 
-P1 — expansion: #71 solar optimisation, #63 astronomical overlays, #13 extended calendar adapters, #35 widgets/notifications, #54 optional AI assistance. Advanced reinforcement in #29 follows basic reflection.
+## P1 — Full product experience
+- #13 cross-calendar adapters
+- #71 solar boundaries and daylight optimisation
+- #63 astronomy overlays
+- #35 widgets and notifications
+- #54 optional AI preference assistance
+- #38 evidence gate
+- #37 daily briefing and actionable knowledge
 
-P2 — advanced: #36 adaptive rhythms and experiments, #37 daily briefing, #38 evidence gate and longitudinal claims, #39 permitted source adapters.
+## P2 — Further expansion
+- #39 permitted social and publisher adapters
+- #36 adaptive rhythms and preventative planning
 
-Release core only after reproducible build, deterministic offline AI-disabled workflows, round trips, privacy, accessibility and user validation. Later features have independent gates. No issue closure as implementation completion without evidence. Conventional calendar users receive immediate utility; native display is opt-in. Pricing remains unratified.
+Core must run offline without AI. Briefing is optional and network-dependent, but part of the full product experience. Verify evidence before ranking; no absolute truth certification. Release gates require tests, privacy, accessibility and interoperability. No implementation claims without verification.
