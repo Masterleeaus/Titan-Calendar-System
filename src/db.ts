@@ -1,3 +1,4 @@
+import {auditLegacyCopies} from './legacy-migration-audit.mjs';
 import {validateJourney,validateStoredJourney,planJourneyWrite} from './personal-journey.mjs';
 import {decisionRecord,outcomeRecord,lessonRecord} from './reflection-records.mjs';
 import {validateReview,emptyReview} from './daily-review.mjs';
@@ -98,4 +99,13 @@ export async function saveJourney(before:Journey|null,after:Journey):Promise<Jou
   if(before===null)await db.journeys.add(next);else await db.journeys.put(next);
   return (await db.journeys.toArray()).map(j=>validateStoredJourney(j) as Journey);
  });
+}
+
+export async function auditRetainedLegacy(){
+ return auditLegacyCopies(window.localStorage,async(keys:string[])=>db.transaction('r',db.events,db.reviews,db.metadata,async()=>{
+  const result=new Map<string,{marker?:string;rows?:LocalEvent[];row?:DailyReview}>();
+  for(const key of keys){if(key==='ih.events.v1'){result.set(key,{marker:(await db.metadata.get('legacy-events-v1'))?.value,rows:await db.events.toArray()});}
+   else {const date=key.slice('ih.review.v1.'.length);result.set(key,{marker:(await db.metadata.get('review-import:'+date))?.value,row:await db.reviews.get(date)});}}
+  return result;
+ }));
 }
