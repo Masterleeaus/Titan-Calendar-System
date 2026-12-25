@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {validateGoals,progress} from '../src/goals.mjs';
+test('goal hierarchy and progress',()=>{const a={id:'a',title:'Goal',status:'active',parentId:null},b={id:'b',title:'Milestone',status:'completed',parentId:'a'};assert.deepEqual(progress([a,b],'a'),{total:1,completed:1});assert.throws(()=>validateGoals([{...a,parentId:'b'},b]));assert.throws(()=>validateGoals([b]));assert.throws(()=>validateGoals([a,a]));});
