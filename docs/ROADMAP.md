@@ -1,0 +1,3 @@
+# Implementation roadmap
+
+P0: ratify civil rules, epoch and intercalary semantics; implement pure conversion and exhaustive tests; enforce no inherited observances. P1: calendar UI, date converter, accessible navigation, local timezone behavior, API and documentation. P2: optional astronomy layer, offline PWA, interoperability exports with no default legacy events, long-range drift study. Release gate: verified round trips, leap and timezone tests, accessibility checks, no seeded holidays, published versioned specification. No feature is represented as implemented until verified.
