@@ -8,3 +8,15 @@ const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 function renderAt(ms){const elements=new Map();const el=()=>({textContent:'',className:'',children:[],setAttribute(){},replaceChildren(){this.children=[]},append(x){this.children.push(x)}});const document={getElementById(id){if(!elements.has(id))elements.set(id,el());return elements.get(id)},createElement:el};class Clock extends Date{constructor(...args){super(...(args.length?args:[ms]))}};vm.runInNewContext(script,{document,Date:Clock,Intl, setInterval(){}});return elements;}
 test('standalone preview does not announce day one early',()=>{const dawn=+civilDawn('2026-12-26',-37.8136,144.9631);const before=renderAt(dawn-1000);assert.match(before.get('status').textContent,/Awaiting/);assert.equal(before.get('grid').children.length,28);assert.equal(before.get('grid').children.filter(x=>x.className.includes('active')).length,0);const after=renderAt(dawn);assert.equal(after.get('date').textContent,'01.01.01');assert.equal(after.get('grid').children.filter(x=>x.className.includes('active')).length,1);});
 test('standalone preview advances on next dawn',()=>{const dawn=+civilDawn('2026-12-27',-37.8136,144.9631);assert.equal(renderAt(dawn-1000).get('date').textContent,'01.01.01');assert.equal(renderAt(dawn).get('date').textContent,'02.01.01');});
+
+test('founding countdown displays remaining time and becomes a permanent founding marker',()=>{
+ const dawn=+civilDawn('2026-12-26',-37.8136,144.9631);
+ const before=renderAt(dawn-3661000);
+ assert.equal(before.get('countdown').textContent,'01:01:01');
+ assert.match(before.get('countdown-label').textContent,/Until Day One/);
+ for(const ms of [dawn,dawn+1000,dawn+86400000]){
+  const page=renderAt(ms);
+  assert.equal(page.get('countdown').textContent,'01.01.01');
+  assert.match(page.get('countdown-label').textContent,/has arrived/);
+ }
+});
