@@ -21,3 +21,12 @@ export function phase(n,period) {
   return ((n%period)+period)%period;
 }
 export function paired(n) { return {forward:n,reflection:reflect(n)}; }
+
+export function offsetToNative(n) {
+  const w=phase(n,364n);
+  return {year:(n-w)/364n+1n,month:Number(w/28n)+1,day:Number(w%28n)+1};
+}
+export function nativeToOffset({year,month,day}) {
+  if(typeof year!=='bigint'||!Number.isInteger(month)||month<1||month>13||!Number.isInteger(day)||day<1||day>28) throw new RangeError('Invalid native date');
+  return (year-1n)*364n+BigInt((month-1)*28+day-1);
+}
