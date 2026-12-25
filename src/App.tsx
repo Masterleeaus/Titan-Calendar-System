@@ -3,7 +3,7 @@ import PortableExport from './PortableExport';
 import CivilCalendarExport from './CivilCalendarExport';
 import RecurringAppointments from './RecurringAppointments';
 import AppointmentImportPreview from './AppointmentImportPreview';
-import {appendOccurrenceBatch} from './recurrence.mjs';
+import {appendOccurrenceBatch,canAppendOccurrences} from './recurrence.mjs';
 import PersonalJourneys from './PersonalJourneys';
 import DecisionJournal from './DecisionJournal';
 import IndividualMedia from './IndividualMedia';
@@ -60,7 +60,8 @@ export default function App(){
  <DecisionJournal date={pair?date:foundingToday()}/>
  <PersonalJourneys date={pair?date:null}/>
  <Goals/>
- <RecurringAppointments date={pair?date:null} events={stored.events} disabled={!ready||busy||!!stored.error} append={rows=>save(rows,true)}/>
+ {!canAppendOccurrences(editing,title,timed)&&<p role="status">Save or clear the single appointment draft before creating repeating appointments.</p>}
+ <RecurringAppointments date={pair?date:null} events={stored.events} disabled={!ready||busy||!!stored.error||!canAppendOccurrences(editing,title,timed)} append={rows=>canAppendOccurrences(editing,title,timed)?save(rows,true):Promise.resolve(false)}/>
  <CivilCalendarExport events={stored.events} disabled={!ready||busy||!!stored.error}/>
  <LegacyStorageAudit/>
  <PortableExport/>

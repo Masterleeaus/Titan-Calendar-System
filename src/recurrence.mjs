@@ -35,3 +35,6 @@ export async function appendOccurrenceBatch(db,batch){
   return db.events.toArray();
  });
 }
+
+// An append refreshes the saved snapshot; never refresh underneath a separate draft.
+export function canAppendOccurrences(editing,title,timed){return editing===null&&!title.trim()&&!timed;}

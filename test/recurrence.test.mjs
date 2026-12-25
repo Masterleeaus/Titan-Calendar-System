@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {previewOccurrences,makeAppointments,assertBatchFits} from '../src/recurrence.mjs';
+import {previewOccurrences,makeAppointments,assertBatchFits,canAppendOccurrences} from '../src/recurrence.mjs';
 const base={title:'Meeting',firstDate:'2027-01-30',frequency:'daily',count:3,timed:false,startTime:'09:00',endTime:'10:00'};
 test('daily and weekly civil dates cross months and leap day exactly',()=>{
  assert.deepEqual(previewOccurrences(base).map(e=>e.start),['2027-01-30','2027-01-31','2027-02-01']);
@@ -23,4 +23,12 @@ test('conflicting timed occurrence blocks entire batch; adjacent is allowed',()=
  assert.doesNotThrow(()=>assertBatchFits(batch,[{...busy,start:'2027-01-31T10:00:00.000Z'}]));
  assert.throws(()=>assertBatchFits(batch,[{...busy,id:'1'}]),/ID/i);
  assert.throws(()=>makeAppointments(p,()=> 'same'),/ID/i);
+});
+
+test('never refresh the saved event snapshot underneath a separate appointment draft',()=>{
+ assert.equal(canAppendOccurrences(null,'',false),true);
+ assert.equal(canAppendOccurrences('existing-event','old edit',true),false);
+ assert.equal(canAppendOccurrences('existing-event','',false),false);
+ assert.equal(canAppendOccurrences(null,'new unsaved title',false),false);
+ assert.equal(canAppendOccurrences(null,'',true),false);
 });
