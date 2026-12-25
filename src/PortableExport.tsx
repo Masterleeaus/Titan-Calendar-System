@@ -20,7 +20,7 @@ export default function PortableExport(){
   finally{setBusy(false);lock.current=false;}
  }
  return <section aria-label="Export saved records"><h2>Export saved records</h2>
- <p>Choose the saved record groups to download as a readable, unencrypted JSON file. Nothing is selected by default. Exports may include private information and sensitive journal entries; store your file somewhere private. Save any current edits first. Retained legacy-only copies, unsaved drafts and migration markers are not included. This is a data export, not a complete restorable backup; import is not available.</p>
+ <p>Choose the saved record groups to download as a readable, unencrypted JSON file. Nothing is selected by default. Exports may include private information and sensitive journal entries; store your file somewhere private. Save any current edits first. Retained legacy-only copies, unsaved drafts and migration markers are not included. This is a data export, not a complete restorable backup; only appointment-only imports are available; other record groups cannot be restored automatically.</p>
  <fieldset disabled={busy}><legend>Choose records</legend>
  {groups.map(([id,label])=><label key={id}><input type="checkbox" checked={selected.includes(id)} onChange={e=>toggle(id,e.target.checked)}/>{label}</label>)}
  <label><input type="checkbox" checked={ack} onChange={e=>setAck(e.target.checked)}/>I understand this file is unencrypted and may contain private information.</label>
