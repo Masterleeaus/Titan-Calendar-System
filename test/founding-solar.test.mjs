@@ -31,3 +31,38 @@ test('next founding day advances only at its own dawn',()=>{
  assert.equal(solarLabel(new Date(dawn.getTime()-1),zone,lat,lon).date,'2026-12-26');
  assert.equal(solarLabel(dawn,zone,lat,lon).date,'2026-12-27');
 });
+
+
+test('Singapore and Melbourne DST-transition dates retain civil dawn boundaries',()=>{
+ const cases=[
+  ['2026-12-26','2026-12-25','Asia/Singapore',1.3521,103.8198,'2026-12-25T16:00:00Z'],
+  ['2026-04-05','2026-04-04','Australia/Melbourne',-37.8136,144.9631,'2026-04-04T13:00:00Z'],
+  ['2026-10-04','2026-10-03','Australia/Melbourne',-37.8136,144.9631,'2026-10-03T14:00:00Z'],
+ ];
+ for(const [date,previous,zone,lat,lon,midnight] of cases){
+  const dawn=civilDawn(date,lat,lon);
+  assert.ok(dawn instanceof Date);
+  const hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',hourCycle:'h23'}).format(dawn));
+  assert.ok(hour>=5&&hour<8);
+  for(const instant of [new Date(midnight),new Date(dawn.getTime()-1)]){
+   assert.equal(solarLabel(instant,zone,lat,lon).date,previous);
+  }
+  for(const instant of [dawn,new Date(dawn.getTime()+1)]){
+   const result=solarLabel(instant,zone,lat,lon);
+   assert.equal(result.date,date);
+   assert.equal(result.fallback,false);
+   assert.equal(result.dawn.getTime(),dawn.getTime());
+  }
+ }
+});
+
+test('Longyearbyen without civil dawn uses its local civil date and reports fallback',()=>{
+ const zone='Arctic/Longyearbyen',lat=78.2232,lon=15.6469;
+ for(const [date,instant] of [['2026-06-21','2026-06-20T23:00:00Z'],['2026-12-21','2026-12-20T23:30:00Z']]){
+  assert.equal(civilDawn(date,lat,lon),null);
+  const result=solarLabel(new Date(instant),zone,lat,lon);
+  assert.equal(result.date,date);
+  assert.equal(result.dawn,null);
+  assert.equal(result.fallback,true);
+ }
+});
