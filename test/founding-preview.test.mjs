@@ -75,3 +75,9 @@ test('suggestion form prepares a reviewed public issue draft and rejects empty n
  form.submit({preventDefault(){prevented=true}});
  assert.equal(prevented,true);
 });
+
+test('standalone solar boundary matches app during Gregorian leap years',()=>{
+ const source=script.match(/^function dawn\(iso\)\{.*\}$/m)[0];
+ const dawn=vm.runInNewContext('const DAY=86400000,RAD=Math.PI/180,lat=-37.8136,lon=144.9631;'+source+';dawn',{Date,Math});
+ for(const date of ['2028-02-29','2028-06-30','2028-12-31','2027-06-30'])assert.equal(+dawn(date),+civilDawn(date,-37.8136,144.9631),date);
+});
