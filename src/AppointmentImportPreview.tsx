@@ -1,6 +1,7 @@
 import {useRef,useState} from 'react';
 import type {LocalEvent} from './db';
 import {MAX_APPOINTMENT_PREVIEW_BYTES,parseAppointmentPreview,summarizeAppointmentPreview} from './appointment-preview.mjs';
+import {ownIcsToAppointmentJson} from './ics-import.mjs';
 export default function AppointmentImportPreview({events,disabled,commit}:{events:LocalEvent[];disabled:boolean;commit:(raw:string,expected:LocalEvent[])=>Promise<boolean>}){
  const [fileData,setFileData]=useState<{raw:string;rows:LocalEvent[]}|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(false),[notice,setNotice]=useState('');
  const generation=useRef(0),importing=useRef(false);
@@ -9,7 +10,8 @@ export default function AppointmentImportPreview({events,disabled,commit}:{event
   if(importing.current)return;clear();if(!file)return;const seq=generation.current;setBusy(true);
   try{
    if(file.size>MAX_APPOINTMENT_PREVIEW_BYTES)throw new Error('File too large');
-   const raw=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+   const decoded=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+   const raw=decoded.startsWith('BEGIN:VCALENDAR')?ownIcsToAppointmentJson(decoded):decoded;
    const rows=parseAppointmentPreview(raw) as LocalEvent[];
    if(seq===generation.current)setFileData({raw,rows});
   }catch{if(seq===generation.current)setError(true);}
@@ -27,8 +29,8 @@ export default function AppointmentImportPreview({events,disabled,commit}:{event
   finally{importing.current=false;setBusy(false);}
  }
  return <section aria-label="Import appointment export"><h2>Import appointment export</h2>
- <p>Choose an Infinite Horizon version 1 JSON export containing only appointments (up to 512 KiB and 1,000 records). Preview displays counts, not personal titles. Nothing is imported until you confirm. Exact matching IDs are skipped; any changed ID or new timed overlap blocks the entire import. No upload or other data groups.</p>
- <label>Appointment-only JSON file<input type="file" accept=".json,application/json" disabled={disabled||busy} onChange={e=>{const file=e.currentTarget.files?.[0]??null;e.currentTarget.value='';void choose(file);}}/></label>
+ <p>Choose an Infinite Horizon version 1 JSON appointment-only export or its own iCalendar (.ics) appointment export (up to 512 KiB and 1,000 records). Other calendar formats, recurrence rules, time-zone parameters and multi-day all-day events are not supported. Preview displays counts, not personal titles. Nothing is imported until you confirm. Exact matching IDs are skipped; any changed ID or new timed overlap blocks the entire import. No upload or other data groups.</p>
+ <label>Appointment-only JSON or Infinite Horizon iCalendar file<input type="file" accept=".json,application/json,.ics,text/calendar" disabled={disabled||busy} onChange={e=>{const file=e.currentTarget.files?.[0]??null;e.currentTarget.value='';void choose(file);}}/></label>
  {(fileData||busy||error)&&<button type="button" onClick={clear} disabled={busy}>Clear preview</button>}
  {busy&&<p role="status">Working locally…</p>}
  {error&&<p role="alert">Could not preview this file. Check its format, size and appointment records. No data was changed.</p>}
