@@ -1,4 +1,6 @@
 import LegacyStorageAudit from './LegacyStorageAudit';
+import PortableExport from './PortableExport';
+import CivilCalendarExport from './CivilCalendarExport';
 import PersonalJourneys from './PersonalJourneys';
 import DecisionJournal from './DecisionJournal';
 import IndividualMedia from './IndividualMedia';
@@ -54,7 +56,9 @@ export default function App(){
  <DecisionJournal date={pair?date:foundingToday()}/>
  <PersonalJourneys date={pair?date:null}/>
  <Goals/>
+ <CivilCalendarExport events={stored.events} disabled={!ready||busy||!!stored.error}/>
  <LegacyStorageAudit/>
+ <PortableExport/>
  <Button onPress={()=>setShowSchedule(v=>!v)}>{showSchedule?'Hide':'Show'} civil schedule</Button>
  {showSchedule&&<FullCalendar plugins={[dayGridPlugin,timeGridPlugin]} timeZone="UTC" initialView="dayGridMonth" initialDate={pair?date:undefined} key={date} headerToolbar={{left:'prev,next today',center:'title',right:'dayGridMonth,timeGridWeek'}} events={stored.events}/>}
  <p>364-day native year · civil holiday overlays planned · no AI required.</p></main>;
