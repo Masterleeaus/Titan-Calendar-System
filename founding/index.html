@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101c30"><title>Infinite Horizon — Founding Day</title><style>
+*{box-sizing:border-box}body{margin:0;background:#101c30;color:#edf1f7;font:16px/1.6 system-ui,sans-serif}main{max-width:740px;margin:auto;padding:32px 20px}header{text-align:center;padding:24px 0}h1{font-size:clamp(2rem,7vw,3.5rem);margin:0;letter-spacing:-.04em}h2{font-size:1.15rem}p{margin:8px 0}.mark{color:#e8c47e;font-size:72px;line-height:1}.muted{color:#b9c5d7}.panel{border:1px solid #40516a;border-radius:16px;padding:22px;margin:16px 0;background:#18273c}.date{font-size:clamp(2rem,8vw,3.5rem);font-variant-numeric:tabular-nums;color:#e8c47e;font-weight:650}.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.cell{text-align:center;padding:9px 0;border-radius:7px;background:#23364d}.active{background:#e8c47e;color:#101c30;font-weight:bold}footer{text-align:center;font-size:.85rem;color:#b9c5d7}a{color:#e8c47e}button{font:inherit;color:#101c30;background:#e8c47e;border:0;border-radius:6px;padding:8px 12px}button:focus-visible{outline:3px solid white;outline-offset:3px}</style></head>
+<body><main><header><div class="mark" aria-hidden="true">∞</div><p class="muted">FOUNDING PREVIEW</p><h1>Infinite Horizon</h1><p>Reflect · Live · Create</p></header>
+<section class="panel"><p id="status" class="muted">Founding epoch · 26 December 2026, Melbourne civil dawn</p><div class="date" id="date">01.01.01</div><p id="civil">The first native day begins at dawn.</p><p class="muted" id="dawn">Melbourne reference · approximate civil dawn</p></section>
+<section class="panel"><h2 id="month">Founding month · 28 days</h2><div class="grid" id="grid" aria-label="Native month"></div><p class="muted">13 months · 28 days each · 364 days per native year</p></section>
+<section class="panel"><h2>Unity — Remember. Awaken. Create.</h2><p>Honour the compassion and wisdom humanity has inherited. Awaken those qualities within ourselves and carry them forward through our actions.</p><p class="muted">Founding civil date: Boxing Day, 26 December 2026. Existing cultural traditions retain their own meaning.</p></section><footer>Independent chronology · Melbourne founding reference · Early symbolic release, not the full application.</footer></main>
+<script>
+(function(){
+const DAY=86400000,REF=Date.UTC(2026,11,26),RAD=Math.PI/180,lat=-37.8136,lon=144.9631;
+function label(now){const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Melbourne',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day}
+function dawn(iso){const m=Date.parse(iso+'T00:00:00Z'),d=new Date(m),n=(m-Date.UTC(d.getUTCFullYear(),0,1))/DAY+1,g=2*Math.PI/365*(n-1);const e=229.18*(.000075+.001868*Math.cos(g)-.032077*Math.sin(g)-.014615*Math.cos(2*g)-.040849*Math.sin(2*g));const dec=.006918-.399912*Math.cos(g)+.070257*Math.sin(g)-.006758*Math.cos(2*g)+.000907*Math.sin(2*g)-.002697*Math.cos(3*g)+.00148*Math.sin(3*g);const c=(Math.cos(96*RAD)-Math.sin(lat*RAD)*Math.sin(dec))/(Math.cos(lat*RAD)*Math.cos(dec));return new Date(m+(720-4*lon-e-4*Math.acos(c)/RAD)*60000)}
+function native(n){const w=((n%364)+364)%364;return {year:(n-w)/364+1,month:Math.floor(w/28)+1,day:w%28+1}}
+function format(d){return [String(d.day).padStart(2,'0'),String(d.month).padStart(2,'0'),(d.year<0?'-':'')+String(Math.abs(d.year)).padStart(2,'0')].join('.')}
+function render(){const now=new Date(),iso=label(now),boundary=dawn(iso),n=(Date.parse(iso+'T00:00:00Z')-REF)/DAY-(now<boundary?1:0),d=native(n),view=n<0?native(0):d;
+document.getElementById('status').textContent=n<0?'Awaiting founding dawn':'Current native date · Melbourne';
+document.getElementById('date').textContent=n<0?'01.01.01 — upcoming':format(d);
+document.getElementById('civil').textContent='Melbourne civil date: '+iso;
+document.getElementById('dawn').textContent='Today’s estimated civil dawn: '+new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Melbourne',hour:'numeric',minute:'2-digit'}).format(boundary)+' · approximate';
+document.getElementById('month').textContent='Month '+view.month+' · Year '+view.year;
+const grid=document.getElementById('grid');grid.replaceChildren();for(let i=1;i<=28;i++){const cell=document.createElement('span');cell.className='cell'+(n>=0&&i===view.day?' active':'');cell.textContent=String(i);if(n>=0&&i===view.day)cell.setAttribute('aria-current','date');grid.append(cell)}}
+render();setInterval(render,15000);
+})();
+</script></body></html>
