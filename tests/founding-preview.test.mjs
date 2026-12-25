@@ -16,4 +16,7 @@ test('founding preview does not announce day one before dawn',()=>{const e=rende
 test('day one after Melbourne dawn',()=>{const e=renderAt('2026-12-25T20:00:00Z');assert.equal(e.get('date').textContent,'01.01.01');assert.equal(e.get('grid').children[0]['aria-current'],'date')});
 test('second day after next dawn',()=>assert.equal(renderAt('2026-12-26T20:00:00Z').get('date').textContent,'02.01.01'));
 test('month rollover',()=>assert.equal(renderAt('2027-01-22T20:00:00Z').get('date').textContent,'01.02.01'));
+test('last native day of year one',()=>assert.equal(renderAt('2027-12-23T20:00:00Z').get('date').textContent,'28.13.01'));
 test('364-day year rollover',()=>assert.equal(renderAt('2027-12-24T20:00:00Z').get('date').textContent,'01.01.02'));
+test('founding dawn transition within two seconds of modelled boundary',()=>{assert.match(renderAt('2026-12-25T18:25:40Z').get('status').textContent,/Awaiting/);assert.equal(renderAt('2026-12-25T18:25:42Z').get('date').textContent,'01.01.01')});
+
