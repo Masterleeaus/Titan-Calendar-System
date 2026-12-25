@@ -1,16 +1,23 @@
+import {decisionRecord,outcomeRecord,lessonRecord} from './reflection-records.mjs';
 import {validateReview,emptyReview} from './daily-review.mjs';
 import {validateGoals} from './goals.mjs';
 import Dexie, {type Table} from 'dexie';
-import {decodeEvents,encodeEvents} from './event-store.mjs';
+import {decodeEvents,encodeEvents,timedConflicts} from './event-store.mjs';
 export type LocalEvent={id:string;title:string;start:string;allDay:boolean;end?:string};
 export type Goal={id:string;title:string;status:'active'|'completed'|'paused';parentId:string|null};
 export type DailyReview={date:string;intention:string;commitments:{text:string;done:boolean}[];outcome:string;lesson:string;tomorrow:string};
+export type Decision={id:string;eventDay:number;recordedAt:string;reasoning:string;expectation:string;tags:string[];sensitive:boolean};
+export type Outcome={id:string;decisionId:string;observed:string;observedDay:number;recordedAt:string};
+export type Lesson={id:string;decisionId:string;outcomeId:string;lesson:string;recordedAt:string;sensitive:boolean};
 class HorizonDatabase extends Dexie {
+ decisions!:Table<Decision,string>;
+ outcomes!:Table<Outcome,string>;
+ lessons!:Table<Lesson,string>;
  reviews!:Table<DailyReview,string>;
  goals!:Table<Goal,string>;
  events!:Table<LocalEvent,string>;
  metadata!:Table<{key:string;value:string},string>;
- constructor(){super('infinite-horizon');this.version(1).stores({events:'id,start',metadata:'key'});this.version(2).stores({goals:'id,parentId,status'});this.version(3).stores({reviews:'date'});}
+ constructor(){super('infinite-horizon');this.version(1).stores({events:'id,start',metadata:'key'});this.version(2).stores({goals:'id,parentId,status'});this.version(3).stores({reviews:'date'});this.version(4).stores({decisions:'id,eventDay',outcomes:'id,decisionId',lessons:'id,decisionId,outcomeId'});}
 }
 export const db=new HorizonDatabase();
 export async function loadEvents():Promise<LocalEvent[]>{
@@ -36,7 +43,13 @@ export async function saveEventChanges(before:LocalEvent[],after:LocalEvent[]):P
    if(replacement)await db.events.put(replacement);else await db.events.delete(id);
   }
   for(const event of valid)if(!previous.has(event.id))await db.events.add(event);
-  return db.events.toArray();
+  const committed=await db.events.toArray();
+  for(const event of valid){
+   const old=previous.get(event.id);
+   if(old&&JSON.stringify(old)===JSON.stringify(event))continue;
+   if(timedConflicts(event,committed).length)throw new Error('Concurrent appointment overlap; reload');
+  }
+  return committed;
  });
 }
 
@@ -65,3 +78,9 @@ export async function putDailyReview(before:DailyReview,after:DailyReview):Promi
   await db.reviews.put(valid);
  });
 }
+
+export async function addDecision(input:Decision){const record=decisionRecord(input);await db.decisions.add(record);return record as Decision;}
+export async function addOutcome(input:Outcome){return db.transaction('rw',db.decisions,db.outcomes,async()=>{const d=await db.decisions.get(input.decisionId);if(!d)throw new Error('Decision missing');const r=outcomeRecord(d,input);await db.outcomes.add(r);return r as Outcome;});}
+export async function addLesson(input:Omit<Lesson,'sensitive'>){return db.transaction('rw',db.decisions,db.outcomes,db.lessons,async()=>{const d=await db.decisions.get(input.decisionId),o=await db.outcomes.get(input.outcomeId);if(!d||!o)throw new Error('Source record missing');const r=lessonRecord(d,o,input);await db.lessons.add(r);return r as Lesson;});}
+export async function loadReflectionRecords(){return db.transaction('r',db.decisions,db.outcomes,db.lessons,async()=>({decisions:await db.decisions.toArray(),outcomes:await db.outcomes.toArray(),lessons:await db.lessons.toArray()}));}
+export async function deleteDecision(id:string){await db.transaction('rw',db.decisions,db.outcomes,db.lessons,async()=>{await db.lessons.where('decisionId').equals(id).delete();await db.outcomes.where('decisionId').equals(id).delete();await db.decisions.delete(id);});}

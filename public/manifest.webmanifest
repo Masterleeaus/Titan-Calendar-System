@@ -1,0 +1,18 @@
+{
+  "id": "/",
+  "name": "Infinite Horizon",
+  "short_name": "Horizon",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#071426",
+  "theme_color": "#071426",
+  "icons": [
+    {
+      "src": "/horizon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
