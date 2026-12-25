@@ -8,7 +8,7 @@ import CivilCalendarExport from './CivilCalendarExport';
 import RecurringAppointments from './RecurringAppointments';
 import AppointmentImportPreview from './AppointmentImportPreview';
 import {importAppointments} from './appointment-preview.mjs';
-import {appendOccurrenceBatch,canAppendOccurrences} from './recurrence.mjs';
+import {appendOccurrenceBatch,canAppendOccurrences,watchAppointmentDraft} from './recurrence.mjs';
 import PersonalJourneys from './PersonalJourneys';
 import DecisionJournal from './DecisionJournal';
 import IndividualMedia from './IndividualMedia';
@@ -43,6 +43,7 @@ export default function App(){
  const [endTime,setEndTime]=useState('10:00');
  const [formError,setFormError]=useState('');
  const [endCivilDate,setEndCivilDate]=useState<string|null>(null);
+ useEffect(()=>watchAppointmentDraft(window,editing,title,timed,busy),[editing,title,timed,busy]);
  const eventStartDate=editing?editDate??date:date;
  const eventEndDate=endCivilDate??eventStartDate;
  function resetEventForm(){setEditing(null);setEditDate(null);setTitle('');setFormError('');setTimed(false);setStartTime('09:00');setEndTime('10:00');setEndCivilDate(null);}

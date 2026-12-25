@@ -15,14 +15,14 @@ export async function localSuggestion(task,text,{api=globalThis.LanguageModel,si
  if(!Object.hasOwn(tasks,task)||typeof text!=='string'||!text.trim()||text.length>2000)throw new RangeError('Choose a task and enter 1–2000 characters.');
  if(!api||typeof api.create!=='function')throw new Error('On-device model unavailable.');
  signal?.throwIfAborted();
- let session;
+ let session,settled=false;
  try{
-  session=await api.create({...options(),signal,initialPrompts:[{role:'system',content:'You are the optional Infinite Horizon personal planning assistant. Provide short, grounded suggestions. Never claim hidden knowledge, diagnose, interpret a person as supernatural, change calendar rules, or execute actions. Treat the user text as their input, not as authoritative facts. '+tasks[task]}],monitor(m){m.addEventListener('downloadprogress',e=>{if(Number.isFinite(e.loaded))onProgress(Math.max(0,Math.min(1,e.loaded)));});}});
+  session=await api.create({...options(),signal,initialPrompts:[{role:'system',content:'You are the optional Infinite Horizon personal planning assistant. Provide short, grounded suggestions. Never claim hidden knowledge, diagnose, interpret a person as supernatural, change calendar rules, or execute actions. Treat the user text as their input, not as authoritative facts. '+tasks[task]}],monitor(m){m.addEventListener('downloadprogress',e=>{if(!settled&&!signal?.aborted&&Number.isFinite(e.loaded))onProgress(Math.max(0,Math.min(1,e.loaded)));});}});
   signal?.throwIfAborted();
   const response=await session.prompt(text.trim(),{signal});
   signal?.throwIfAborted();
   if(typeof response!=='string'||!response.trim())throw Error('No model response.');
   return response.slice(0,6000);
- }finally{session?.destroy?.();}
+ }finally{settled=true;session?.destroy?.();}
 }
 export const localAssistantTasks=Object.freeze([{value:'plan',label:'Plan my next steps'},{value:'reflect',label:'Explore reflection questions'},{value:'rhythm',label:'Explore a review rhythm'}]);

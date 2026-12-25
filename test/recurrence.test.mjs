@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {previewOccurrences,makeAppointments,assertBatchFits,canAppendOccurrences} from '../src/recurrence.mjs';
+import {previewOccurrences,makeAppointments,assertBatchFits,canAppendOccurrences,watchAppointmentDraft} from '../src/recurrence.mjs';
 const base={title:'Meeting',firstDate:'2027-01-30',frequency:'daily',count:3,timed:false,startTime:'09:00',endTime:'10:00'};
 test('daily and weekly civil dates cross months and leap day exactly',()=>{
  assert.deepEqual(previewOccurrences(base).map(e=>e.start),['2027-01-30','2027-01-31','2027-02-01']);
@@ -43,4 +43,16 @@ test('local repeats retain wall time through DST and resolve fractional zones an
 test('reject a whole batch if any requested wall endpoint is missing or ambiguous',()=>{
  for(const [firstDate,startTime,endTime,timeZone] of [['2027-03-13','02:30','03:30','America/New_York'],['2027-11-06','01:30','02:30','America/New_York'],['2027-04-03','01:45','02:45','Australia/Lord_Howe'],['2027-10-02','02:15','03:00','Australia/Lord_Howe'],['2011-12-29','09:00','10:00','Pacific/Apia']])assert.throws(()=>previewOccurrences({...base,firstDate,startTime,endTime,timeZone,timed:true}),/missing or ambiguous/);
  for(const change of [{timeZone:'Invalid/Zone'},{timeZone:'+05:30'},{timeZone:'America/New_York',firstDate:'1999-12-31'},{timeZone:'America/New_York',firstDate:'2099-12-31'},{timeZone:'America/New_York',endTime:'08:00'}])assert.throws(()=>previewOccurrences({...base,timed:true,...change}));
+});
+test('protect unsaved single appointment edits and active writes before page exit',()=>{
+ for(const [args,expected] of [[[null,'',false,false],false],[[null,'new event',false,false],true],[[null,'',true,false],true],[['editing','',false,false],true],[[null,'',false,true],true]]){
+  const handlers=new Map();
+  const target={addEventListener:(n,fn)=>handlers.set(n,fn),removeEventListener:(n,fn)=>{assert.equal(handlers.get(n),fn);handlers.delete(n);}};
+  const stop=watchAppointmentDraft(target,...args);
+  assert.equal(handlers.has('beforeunload'),expected);
+  const event={preventDefault(){this.prevented=true;}};
+  handlers.get('beforeunload')?.(event);assert.equal(!!event.prevented,expected);
+  if(expected)assert.equal(event.returnValue,'');
+  stop();assert.equal(handlers.size,0);
+ }
 });

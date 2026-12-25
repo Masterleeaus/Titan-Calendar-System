@@ -33,3 +33,11 @@ export function journeyProgress(records){
  }
  return result;
 }
+
+// Saved descendant statuses only; they do not verify real-world outcomes.
+export function descendantProgress(records){
+ const goals=validateGoals(records),byId=new Map(goals.map(g=>[g.id,g]));
+ const result=new Map(goals.map(g=>[g.id,{total:0,active:0,paused:0,completed:0}]));
+ for(const goal of goals){let parent=goal.parentId;while(parent!==null){const count=result.get(parent);count.total++;count[goal.status]++;parent=byId.get(parent).parentId;}}
+ return result;
+}
