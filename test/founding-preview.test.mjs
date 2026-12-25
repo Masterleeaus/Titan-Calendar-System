@@ -56,3 +56,22 @@ test('native month navigation preserves live date and crosses year boundaries',(
  page.get('month-today').click();
  assert.equal(page.get('month').textContent,'Month 1 · Year 1');
 });
+
+test('suggestion form prepares a reviewed public issue draft and rejects empty needs',()=>{
+ const page=renderAt(+civilDawn('2026-12-26',-37.8136,144.9631));
+ const form=page.get('suggestion-form');
+ page.get('suggestion-category').value='Improvement';
+ page.get('suggestion-title').value='  Annual overview  ';
+ page.get('suggestion-need').value='Plan my year';
+ page.get('suggestion-detail').value='Show all thirteen months';
+ let prevented=false;
+ form.submit({preventDefault(){prevented=true}});
+ assert.equal(prevented,false);
+ assert.equal(page.get('suggestion-issue-title').value,'[User suggestion] Annual overview');
+ assert.match(page.get('suggestion-issue-body').value,/Plan my year/);
+ assert.match(page.get('suggestion-issue-body').value,/Show all thirteen months/);
+ assert.equal(page.get('suggestion-submit').disabled,false);
+ page.get('suggestion-need').value='   ';
+ form.submit({preventDefault(){prevented=true}});
+ assert.equal(prevented,true);
+});
