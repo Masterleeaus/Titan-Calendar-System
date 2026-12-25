@@ -1,7 +1,8 @@
 import Today from './Today';
-import {decodeEvents,encodeEvents,validateEvent} from './event-store.mjs';
+import {validateEvent} from './event-store.mjs';
+import {loadEvents,saveEventChanges,type LocalEvent} from './db';
 import NativeGrid from './NativeGrid';
-import {useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {Button} from 'react-aria-components';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
@@ -10,20 +11,25 @@ import {civilOffset,civilDate,nativeDate,formatNative,pairedOffsets} from './cor
 export default function App(){
  const [date,setDate]=useState('2026-12-25');
  const [showSchedule,setShowSchedule]=useState(false);
- const [stored,setStored]=useState(()=>{try{return {events:decodeEvents(localStorage.getItem('ih.events.v1')),error:''}}catch{return {events:[] as {id:string,title:string,start:string,allDay:boolean}[],error:'Local event storage could not be read. Changes are disabled to protect existing data.'}}});
+ const [stored,setStored]=useState<{events:LocalEvent[];error:string}>({events:[],error:''});
+ const [ready,setReady]=useState(false);
+ const [busy,setBusy]=useState(false);
+ const saving=useRef(false);
+ useEffect(()=>{let active=true;loadEvents().then(events=>{if(active){setStored({events,error:''});setReady(true);}}).catch(()=>{if(active)setStored({events:[],error:'Local database could not be opened. Existing data has not been overwritten.'});});return()=>{active=false};},[]);
  const [title,setTitle]=useState('');
  const [editing,setEditing]=useState<string|null>(null);
- function save(events:typeof stored.events){if(stored.error)return;try{localStorage.setItem('ih.events.v1',encodeEvents(events));setStored({events,error:''});}catch{setStored(v=>({...v,error:'Could not save events. Existing data has been retained.'}));}}
- function addEvent(){try{const event=validateEvent({id:crypto.randomUUID(),title,start:date});save(editing?stored.events.map(x=>x.id===editing?{...event,id:editing}:x):[...stored.events,event]);setTitle('');setEditing(null);}catch{setStored(v=>({...v,error:'Could not create event. Reload before retrying.'}));}}
+ async function save(events:LocalEvent[]){if(!ready||saving.current||stored.error)return false;saving.current=true;setBusy(true);try{const updated=await saveEventChanges(stored.events,events);setStored({events:updated,error:''});return true;}catch{setStored(v=>({...v,error:'Could not save events. Reload to recover or resolve concurrent changes.'}));return false;}finally{saving.current=false;setBusy(false);}}
+ async function addEvent(){try{const event=validateEvent({id:editing??crypto.randomUUID(),title,start:date});if(await save(editing?stored.events.map(x=>x.id===editing?event:x):[...stored.events,event])){setTitle('');setEditing(null);}}catch{setStored(v=>({...v,error:'Could not create event. Reload before retrying.'}));}}
  let pair=null;
  try { const p=pairedOffsets(civilOffset(date)); pair={forward:formatNative(nativeDate(p.forward)),reverse:formatNative(nativeDate(p.reflection)),civil:civilDate(p.reflection)}; } catch {}
  return <main><header className="brand"><h1>Infinite Horizon ∞</h1><p>Reflect · Live · Create</p></header><p>Independent chronology · civil scheduling</p>
  <label>External civil date <input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>
  <section aria-live="polite">{pair?<><article><h2>Progression →</h2><p>{pair.forward}</p></article><article><h2>← Reflection</h2><p>{pair.reverse} · {pair.civil}</p></article></>:<p>Choose a supported civil date.</p>}</section>
  {pair&&<NativeGrid key={date} offset={civilOffset(date)} onSelect={n=>setDate(civilDate(n))}/>}
+ {!ready&&!stored.error&&<p role="status">Opening local database…</p>}
  {stored.error&&<p role="alert">{stored.error}</p>}
- <form onSubmit={e=>{e.preventDefault();addEvent();}}><label>New all-day event <input value={title} onChange={e=>setTitle(e.target.value)} required maxLength={200}/></label> <button disabled={!pair||!title.trim()||!!stored.error}>{editing?'Save event':'Add event'}</button>{editing&&<button type="button" onClick={()=>{setEditing(null);setTitle('')}}>Cancel</button>}</form>
- <ul>{stored.events.filter(e=>e.start===date).map(e=><li key={e.id}>{e.title} <button type="button" disabled={!!stored.error} onClick={()=>{setEditing(e.id);setTitle(e.title)}}>Edit</button> <button type="button" disabled={!!stored.error} onClick={()=>save(stored.events.filter(x=>x.id!==e.id))}>Remove</button></li>)}</ul>
+ <form onSubmit={e=>{e.preventDefault();addEvent();}}><label>New all-day event <input value={title} onChange={e=>setTitle(e.target.value)} required maxLength={200}/></label> <button disabled={!ready||busy||!pair||!title.trim()||!!stored.error}>{editing?'Save event':'Add event'}</button>{editing&&<button type="button" onClick={()=>{setEditing(null);setTitle('')}}>Cancel</button>}</form>
+ <ul>{stored.events.filter(e=>e.start===date).map(e=><li key={e.id}>{e.title} <button type="button" disabled={!ready||busy||!!stored.error} onClick={()=>{setEditing(e.id);setTitle(e.title)}}>Edit</button> <button type="button" disabled={!ready||busy||!!stored.error} onClick={()=>save(stored.events.filter(x=>x.id!==e.id))}>Remove</button></li>)}</ul>
  {pair&&<Today key={date} date={date} events={stored.events}/>}
  <Button onPress={()=>setShowSchedule(v=>!v)}>{showSchedule?'Hide':'Show'} civil schedule</Button>
  {showSchedule&&<FullCalendar plugins={[dayGridPlugin,timeGridPlugin]} initialView="dayGridMonth" initialDate={pair?date:undefined} key={date} headerToolbar={{left:'prev,next today',center:'title',right:'dayGridMonth,timeGridWeek'}} events={stored.events}/>}
