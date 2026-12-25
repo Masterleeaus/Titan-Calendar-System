@@ -1,12 +1,12 @@
 import {useEffect,useRef,useState} from 'react';
 import {db} from './db';
-import {storedReadingQueue,addReadingLink,removeReadingLink} from './media-queue.mjs';
+import {storedReadingQueue,addReadingLink,removeReadingLink,decodeReadingQueueRecord} from './media-queue.mjs';
 import {filterReadingQueue,readingFacets} from './media-filter.mjs';
 type Link={title:string;topic:string;url:string;source:string};
 const key='individual-media-reading-queue-v1';
 async function readQueue():Promise<Link[]>{
  const record=await db.metadata.get(key);
- return storedReadingQueue(record?JSON.parse(record.value):[]);
+ return decodeReadingQueueRecord(record);
 }
 async function changeQueue(change:(items:Link[])=>Link[]):Promise<Link[]>{
  return db.transaction('rw',db.metadata,async()=>{

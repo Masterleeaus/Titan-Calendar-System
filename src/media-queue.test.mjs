@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readingLink,readingQueue,addReadingLink,storedReadingQueue,removeReadingLink} from './media-queue.mjs';
+import {readingLink,readingQueue,addReadingLink,storedReadingQueue,removeReadingLink,decodeReadingQueueRecord} from './media-queue.mjs';
 const link={title:'  Research article ',topic:' Science ',url:'https://EXAMPLE.org/article?q=1#section'};
 test('explicit source and original link retained without verification claims',()=>{
  assert.deepEqual(readingLink(link),{title:'Research article',topic:'Science',url:'https://example.org/article?q=1#section',source:'example.org'});
@@ -36,4 +36,13 @@ test('stale removal preserves concurrently changed source record',()=>{
  assert.throws(()=>removeReadingLink([{...q[0],title:'Replaced title'}],q[0]));
  assert.throws(()=>removeReadingLink([],q[0]));
  assert.equal(q.length,1);
+});
+
+test('unknown storage envelope or wrong key never gets silently replaced',()=>{
+ const q=addReadingLink([],link);
+ const envelope={key:'individual-media-reading-queue-v1',value:JSON.stringify(q)};
+ assert.deepEqual(decodeReadingQueueRecord(undefined),[]);
+ assert.deepEqual(decodeReadingQueueRecord(envelope),q);
+ for(const invalid of [null,{...envelope,future:{evidence:'must retain'}},{...envelope,key:'wrong-key'},{...envelope,value:[]},{key:envelope.key},{...envelope,value:'broken JSON'}])assert.throws(()=>decodeReadingQueueRecord(invalid));
+ assert.equal(envelope.value,JSON.stringify(q));
 });
