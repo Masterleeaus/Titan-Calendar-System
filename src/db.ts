@@ -1,13 +1,16 @@
+import {validateReview,emptyReview} from './daily-review.mjs';
 import {validateGoals} from './goals.mjs';
 import Dexie, {type Table} from 'dexie';
 import {decodeEvents,encodeEvents} from './event-store.mjs';
 export type LocalEvent={id:string;title:string;start:string;allDay:boolean;end?:string};
 export type Goal={id:string;title:string;status:'active'|'completed'|'paused';parentId:string|null};
+export type DailyReview={date:string;intention:string;commitments:{text:string;done:boolean}[];outcome:string;lesson:string;tomorrow:string};
 class HorizonDatabase extends Dexie {
+ reviews!:Table<DailyReview,string>;
  goals!:Table<Goal,string>;
  events!:Table<LocalEvent,string>;
  metadata!:Table<{key:string;value:string},string>;
- constructor(){super('infinite-horizon');this.version(1).stores({events:'id,start',metadata:'key'});this.version(2).stores({goals:'id,parentId,status'});}
+ constructor(){super('infinite-horizon');this.version(1).stores({events:'id,start',metadata:'key'});this.version(2).stores({goals:'id,parentId,status'});this.version(3).stores({reviews:'date'});}
 }
 export const db=new HorizonDatabase();
 export async function loadEvents():Promise<LocalEvent[]>{
@@ -39,3 +42,26 @@ export async function saveEventChanges(before:LocalEvent[],after:LocalEvent[]):P
 
 export async function loadGoals():Promise<Goal[]>{return db.goals.toArray();}
 export async function putGoal(goal:Goal):Promise<Goal[]>{return db.transaction('rw',db.goals,async()=>{const all=await db.goals.toArray();const next=validateGoals([...all.filter(g=>g.id!==goal.id),goal]);await db.goals.put(next.find(g=>g.id===goal.id)! as Goal);return db.goals.toArray();});}
+
+export async function loadDailyReview(date:string):Promise<DailyReview>{
+ return db.transaction('rw',db.reviews,db.metadata,async()=>{
+  const existing=await db.reviews.get(date);
+  if(existing)return validateReview(existing);
+  const key='review-import:'+date;
+  if(!(await db.metadata.get(key))){
+   const raw=localStorage.getItem('ih.review.v1.'+date);
+   if(raw!==null){const review=validateReview(JSON.parse(raw));if(review.date!==date)throw new Error('Review date mismatch');await db.reviews.add(review);await db.metadata.put({key,value:'imported'});return review;}
+   await db.metadata.put({key,value:'checked'});
+  }
+  return emptyReview(date);
+ });
+}
+export async function putDailyReview(before:DailyReview,after:DailyReview):Promise<void>{
+ const valid=validateReview(after);
+ if(before.date!==valid.date)throw new Error('Review date changed');
+ await db.transaction('rw',db.reviews,async()=>{
+  const current=await db.reviews.get(valid.date)??emptyReview(valid.date);
+  if(JSON.stringify(current)!==JSON.stringify(before))throw new Error('Concurrent review change');
+  await db.reviews.put(valid);
+ });
+}
