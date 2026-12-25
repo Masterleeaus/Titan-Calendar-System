@@ -8,7 +8,7 @@ export default function Today({date,events}:Props){
  const r=state.review;
  function update(next:typeof r){if(state.error)return;setSaved(false);setState({review:next,error:''});}
  return <section aria-label="Daily cockpit"><h2>Daily plan and reflection</h2><p>{date}</p>
- <h3>Scheduled commitments</h3><ul>{events.filter(e=>e.start===date).map(e=><li key={e.id}>{e.title}</li>)}</ul>
+ <h3>Scheduled commitments</h3><ul>{events.filter(e=>e.start.slice(0,10)===date).map(e=><li key={e.id}>{e.title}</li>)}</ul>
  {state.error&&<p role="alert">{state.error}</p>}
  <fieldset disabled={!!state.error}><label>Intention<textarea value={r.intention} onChange={e=>update({...r,intention:e.target.value})}/></label>
  <h3>Personal commitments</h3>{r.commitments.map((c:{text:string;done:boolean},i:number)=><div key={i}><label><input type="checkbox" checked={c.done} onChange={e=>update({...r,commitments:r.commitments.map((x:{text:string;done:boolean},j:number)=>j===i?{...x,done:e.target.checked}:x)})}/>{c.text}</label><button type="button" onClick={()=>update({...r,commitments:r.commitments.filter((_:unknown,j:number)=>i!==j)})}>Remove</button></div>)}
