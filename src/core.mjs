@@ -1,7 +1,7 @@
 import {fromNativeOffset,toNativeOffset,reflectOffset} from './native-chronology.mjs';
 // Reference coordinate, not an absolute epoch.
 const DAY = 86400000;
-const REF = Date.UTC(2026,11,25);
+const REF = Date.UTC(2026,11,26);
 export function civilOffset(iso) {
  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) throw new RangeError('Expected YYYY-MM-DD');
  const t=Date.parse(iso+'T00:00:00Z');
