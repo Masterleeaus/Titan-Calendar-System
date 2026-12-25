@@ -46,24 +46,37 @@ export async function putGoal(goal:Goal,before:Goal|null,expectedJourneyId:strin
  });
 }
 
+// Unknown properties may contain evidence from a newer schema. Do not expose such
+// records to an editor which can remove commitment rows, or mark them imported.
+export function validateStoredReview(row:DailyReview):DailyReview{
+ const exact=(value:unknown,keys:string[])=>!!value&&typeof value==='object'&&!Array.isArray(value)&&Object.getPrototypeOf(value)===Object.prototype&&Object.keys(value).length===keys.length&&keys.every(k=>Object.hasOwn(value,k));
+ validateReview(row);
+ const commitmentKeys=Object.keys(row.commitments);
+ if(commitmentKeys.length!==row.commitments.length||!commitmentKeys.every((k,i)=>k===String(i))||!exact(row,['date','intention','commitments','outcome','lesson','tomorrow'])||!row.commitments.every(c=>exact(c,['text','done'])))throw new Error('Unsupported stored review; retained copy unchanged');
+ return row;
+}
 export async function loadDailyReview(date:string):Promise<DailyReview>{
  return db.transaction('rw',db.reviews,db.metadata,async()=>{
   const existing=await db.reviews.get(date);
-  if(existing)return validateReview(existing);
+  if(existing)return validateStoredReview(existing);
   const key='review-import:'+date;
   if(!(await db.metadata.get(key))){
-   const raw=localStorage.getItem('ih.review.v1.'+date);
-   if(raw!==null){const review=validateReview(JSON.parse(raw));if(review.date!==date)throw new Error('Review date mismatch');await db.reviews.add(review);await db.metadata.put({key,value:'imported'});return review;}
-   await db.metadata.put({key,value:'checked'});
+   const sourceKey='ih.review.v1.'+date,raw=localStorage.getItem(sourceKey);
+   let review:DailyReview|undefined;
+   if(raw!==null){review=validateStoredReview(JSON.parse(raw));if(review.date!==date)throw new Error('Review date mismatch');await db.reviews.add(review);}
+   if(localStorage.getItem(sourceKey)!==raw)throw new Error('Legacy review changed; reload');
+   await db.metadata.add({key,value:review?'imported':'checked'});
+   if(review)return review;
   }
   return emptyReview(date);
  });
 }
 export async function putDailyReview(before:DailyReview,after:DailyReview):Promise<void>{
- const valid=validateReview(after);
+ const valid=validateStoredReview(after);
+ validateStoredReview(before);
  if(before.date!==valid.date)throw new Error('Review date changed');
  await db.transaction('rw',db.reviews,async()=>{
-  const current=await db.reviews.get(valid.date)??emptyReview(valid.date);
+  const current=validateStoredReview(await db.reviews.get(valid.date)??emptyReview(valid.date));
   if(JSON.stringify(current)!==JSON.stringify(before))throw new Error('Concurrent review change');
   await db.reviews.put(valid);
  });
