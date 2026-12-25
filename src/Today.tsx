@@ -12,9 +12,12 @@ export default function Today({date,events}:Props){
  const [draft,setDraft]=useState('');
  const [saved,setSaved]=useState(false);
  const r=state.review;
+ const dirty=ready&&(JSON.stringify(r)!==JSON.stringify(baseline.current)||!!draft.trim());
+ useEffect(()=>{if(!dirty)return;const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue='';};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[dirty]);
  function update(next:typeof r){if(state.error)return;setSaved(false);setState({review:next,error:''});}
  return <section aria-label="Daily cockpit"><h2>Daily plan and reflection</h2><p>{date}</p>
  <h3>Scheduled commitments</h3><ul>{events.filter(e=>e.start.slice(0,10)===date).map(e=><li key={e.id}>{e.title}</li>)}</ul>
+ {dirty&&<p role="status">Unsaved changes. Save your review before changing dates or leaving the page.</p>}
  {state.error&&<p role="alert">{state.error}</p>}
  {!ready&&!state.error&&<p role="status">Opening review…</p>}
  <fieldset disabled={!ready||busy||!!state.error}><label>Intention<textarea value={r.intention} onChange={e=>update({...r,intention:e.target.value})}/></label>
