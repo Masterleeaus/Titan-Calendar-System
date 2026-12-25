@@ -36,3 +36,27 @@ test('standalone explorer agrees with the current application chronology on both
  e.get('month-prev').listeners.click();
  assert.equal(e.get('month').textContent,'Month 13 · Year '+nativeDate(-1).year);
 });
+
+test('interactive year wheel selects a month and its day buttons populate the date explorer',()=>{
+ const e=renderAt('2026-12-25T20:00:00Z');
+ e.get('cycle-month-13').listeners.click();
+ assert.equal(e.get('month').textContent,'Month 13 · Year 1');
+ assert.equal(e.get('cycle-month-13')['aria-pressed'],'true');
+ assert.equal(e.get('cycle-month-1')['aria-pressed'],'false');
+ e.get('grid').children[27].listeners.click();
+ assert.equal(e.get('explore-forward').textContent,'28.13.01');
+ e.get('month-today').listeners.click();
+ assert.equal(e.get('cycle-month-1')['aria-pressed'],'true');
+});
+test('reflection slider updates both calendar directions without changing the current day',()=>{
+ const e=renderAt('2026-12-25T20:00:00Z');
+ const slider=e.get('mirror-slider');
+ slider.value='1';slider.listeners.input();
+ assert.equal(e.get('explore-forward').textContent,'02.01.01');
+ assert.equal(e.get('explore-reverse').textContent,'28.13.00');
+ assert.match(e.get('mirror-distance').textContent,/1 day after/);
+ assert.equal(e.get('date').textContent,'01.01.01');
+ slider.value='-364';slider.listeners.input();
+ assert.equal(e.get('explore-forward').textContent,'01.01.00');
+ assert.equal(e.get('explore-reverse').textContent,'01.01.02');
+});
