@@ -1,0 +1,3 @@
+# Decision and research notes
+
+Accepted by founder: epoch 2026-12-25; exclusion of all inherited festivals and events from the new calendar. Proposed: 13 x 28 structure, seven-day week, numbered months and weekdays, neutral intercalary days, December 25 civil anchor. Open: final leap rule, timezone boundary, pre-epoch representation, naming, astronomical reference frame, licensing, machine serialization. The Day of Renewal label is provisional and denotes no festival. Compare tropical-year drift, Gregorian anchor and astronomical anchoring before ratification. Do not conflate lunar and 28-day cycles.
