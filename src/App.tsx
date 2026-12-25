@@ -1,3 +1,4 @@
+import IndividualMedia from './IndividualMedia';
 import LessonReview from './LessonReview';
 import Goals from './Goals';
 import Today from './Today';
@@ -32,7 +33,7 @@ export default function App(){
  async function addEvent(){try{setFormError('');const event=validateEvent({id:editing??crypto.randomUUID(),title,start:timed?date+'T'+startTime+':00.000Z':date,allDay:!timed,end:timed?date+'T'+endTime+':00.000Z':undefined});if(timedConflicts(event,stored.events).length){setFormError('Appointment overlaps another timed event. Choose a different time.');return;}if(await save(editing?stored.events.map(x=>x.id===editing?event:x):[...stored.events,event])){resetEventForm();}}catch{setFormError('Enter a valid date and an end time after the start time.');}}
  let pair=null;
  try { const p=pairedOffsets(civilOffset(date)); pair={forward:formatNative(nativeDate(p.forward)),reverse:formatNative(nativeDate(p.reflection)),civil:civilDate(p.reflection)}; } catch {}
- return <main><header className="brand"><h1>Infinite Horizon ∞</h1><p>Reflect · Live · Create</p></header><p>Founding Edition · Melbourne civil dawn reference</p><p>Founding epoch: 26 December 2026 · Dawn to dawn</p><button type="button" onClick={()=>selectDate(foundingToday())}>Current native day</button>
+ return <main><header className="brand"><h1>Infinite Horizon ∞</h1><p>Reflect · Live · Create</p></header><IndividualMedia/><p>Founding Edition · Melbourne civil dawn reference</p><p>Founding epoch: 26 December 2026 · Dawn to dawn</p><button type="button" onClick={()=>selectDate(foundingToday())}>Current native day</button>
  <label>External civil date <input type="date" value={date} onChange={e=>selectDate(e.target.value)}/></label>
  <section aria-live="polite">{pair?<><article><h2>Progression →</h2><p>{pair.forward}</p></article><article><h2>← Reflection</h2><p>{pair.reverse} · {pair.civil}</p></article></>:<p>Choose a supported civil date.</p>}</section>
  {pair&&<NativeGrid key={date} offset={civilOffset(date)} onSelect={n=>selectDate(civilDate(n))}/>}
