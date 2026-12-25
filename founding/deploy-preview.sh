@@ -11,6 +11,8 @@ state="$HOME/.local/state/infinite-horizon-founding"
 mkdir -p -- "$state"
 exec 9>"$state/deploy.lock"
 flock -n 9 || exit 0
+# Owner-controlled hold; cron must not undo a manual rollback.
+[[ ! -e "$state/paused" ]] || exit 0
 if [[ -f "$state/document-root" ]] && [[ "$(cat "$state/document-root")" != "$root" ]]; then
   echo "Document root differs from previously configured destination; refusing." >&2
   exit 2
@@ -35,6 +37,11 @@ if [[ -f "$target" ]] && cmp -s "$tmp" "$target"; then
 fi
 if [[ -f "$target" ]]; then
   cp -p -- "$target" "$state/previous.html"
+  if [[ -f "$state/current-sha" ]]; then
+    cp -- "$state/current-sha" "$state/previous-sha"
+  else
+    rm -f -- "$state/previous-sha"
+  fi
 fi
 chmod 0644 "$tmp"
 mv -fT -- "$tmp" "$target"
