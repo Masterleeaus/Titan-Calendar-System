@@ -1,7 +1,8 @@
 import {useEffect,useRef,useState} from 'react';
 import {emptyReview} from './daily-review.mjs';
-import {loadDailyReview,putDailyReview,type DailyReview} from './db';
-type Props={date:string;navigationGuard:{current:()=>boolean};events:{id:string;title:string;start:string}[]};
+import {loadDailyReview,putDailyReview,type DailyReview,type LocalEvent} from './db';
+import {eventsOnCivilDate} from './event-store.mjs';
+type Props={date:string;navigationGuard:{current:()=>boolean};events:LocalEvent[]};
 export default function Today({date,events,navigationGuard}:Props){
  const [state,setState]=useState<{review:DailyReview;error:string}>({review:emptyReview(date),error:''});
  const [ready,setReady]=useState(false);
@@ -21,7 +22,7 @@ export default function Today({date,events,navigationGuard}:Props){
  },[dirty,busy,navigationGuard]);
  function update(next:typeof r){if(state.error)return;setSaved(false);setState({review:next,error:''});}
  return <section aria-label="Daily cockpit"><h2>Daily plan and reflection</h2><p>{date}</p>
- <h3>Scheduled commitments</h3><ul>{events.filter(e=>e.start.slice(0,10)===date).map(e=><li key={e.id}>{e.title}</li>)}</ul>
+ <h3>Scheduled commitments</h3><ul>{eventsOnCivilDate(events,date).map(e=><li key={e.id}>{e.title}{!e.allDay&&e.start.slice(0,10)!==date?' (continued)':''}</li>)}</ul>
  {dirty&&<p role="status">Unsaved changes. Save your review before changing dates or leaving the page.</p>}
  {state.error&&<p role="alert">{state.error}</p>}
  {!ready&&!state.error&&<p role="status">Opening review…</p>}

@@ -38,3 +38,23 @@ export function eventFromForm({id,title,date,timed,startTime,endTime,endCivilDat
  const end=priorTimed&&priorTimed.end.slice(0,10)===endDate&&priorTimed.end.slice(11,16)===endTime?priorTimed.end:endDate+'T'+endTime+':00.000Z';
  return validateEvent({id,title,start,end,allDay:false});
 }
+
+/** Return original records covering a civil UTC date without clipping or rewriting them.
+ * @template {{id:string,title:string,start:string,allDay:boolean,end?:string}} T
+ * @param {T[]} events @param {string} date
+ * @returns {T[]}
+ */
+export function eventsOnCivilDate(events,date){
+ if(!civil(date))return [];
+ const midnight=date+'T00:00:00.000Z';
+ return events.filter(e=>e.allDay?e.start===date:e.start.slice(0,10)<=date&&typeof e.end==='string'&&e.end>midnight);
+}
+/** Only count conflicts occurring on this UTC date; adjacent endpoints do not conflict. */
+export function conflictsOnCivilDate(events,date){
+ const timed=eventsOnCivilDate(events,date).filter(e=>!e.allDay),ids=new Set();
+ for(let i=0;i<timed.length;i++)for(let j=i+1;j<timed.length;j++){
+  const a=timed[i],b=timed[j];
+  if(a.start<b.end&&b.start<a.end){ids.add(a.id);ids.add(b.id);}
+ }
+ return ids;
+}
