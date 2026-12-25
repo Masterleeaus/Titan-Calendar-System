@@ -2,7 +2,7 @@
 
 For the original dependency-free symbolic fallback, publish only `founding/index.html` to a dedicated, owner-approved HTTPS document root. No package installation, database, AI or build is required. Do not overwrite another site's index.
 
-From a checkout, with the approved empty document root supplied in `DEST`:
+These commands assume a checkout of the already verified HTML-only symbolic release, not current main; the latter requires the complete visual package described below. From that checkout, with the approved empty document root supplied in `DEST`:
 
 ```sh
 : "${DEST:?Set DEST to the approved dedicated document root}"

@@ -23,7 +23,7 @@ Founding preview first (#76), functional founding edition (#75), then P0 core in
 [Active issue dependency map](docs/IMPLEMENTATION-DEPENDENCIES.md). Independent modules may proceed concurrently; release acceptance requires verified integration.
 
 ## Standalone founding preview
-Publish `founding/index.html` to the dedicated HTTPS document root. This single file requires no build, dependencies, backend or AI. Verify the public URL and interactive calendar before declaring deployment complete.
+For the original dependency-free symbolic fallback, use the previously verified HTML-only release revision, not current main; see [Founding preview deployment](founding/DEPLOYMENT.md). The visual edition on main needs its six local artwork files. From a clean checkout run `node scripts/package-founding.mjs`, then `cd dist-founding && sha256sum -c SHA256SUMS`. Hand off the complete packaged directory, not HTML alone. Do not use the HTML-only helper for the visual edition. Verify the public URL and interactive calendar after the owner-approved deployment.
 
 ## Functional Founding Edition deployment
 Node 22; run `npm ci`, `npm test`, `npm run build`. Publish the contents of `dist/` to a dedicated HTTPS document root (not the source tree). No database or backend is required. Do not publish if tests/build fail. Browser data is local to the origin; export/backup capability remains outstanding. Melbourne civil dawn is an approximate reference; other locations and full holiday overlays remain pending. Use Current native day to refresh after dawn. This is an early founding release, not the complete Individual Media platform.
