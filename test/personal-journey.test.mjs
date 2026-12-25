@@ -22,3 +22,5 @@ test('invalid starts and cadences rejected',()=>{
  for(const patch of [{startDate:'2026-02-29'},{reviewEvery:0},{reviewEvery:1.5},{name:' '},{status:'other'}])assert.throws(()=>validateJourney({...journey,...patch}),RangeError);
 });
 test('range end has no representable next review',()=>assert.equal(journeyPosition({...journey,startDate:'9999-12-31'},'9999-12-31').nextReview,null));
+
+test('archived journeys never schedule reviews, even before their start',()=>{const archived={...journey,status:'archived'};assert.deepEqual(journeyPosition(archived,'2026-12-25'),{offset:-1,day:null,phase:'archived',reviewDue:false,nextReview:null});assert.deepEqual(journeyPosition(journey,'2026-12-25'),{offset:-1,day:null,phase:'upcoming',reviewDue:false,nextReview:'2026-12-26'});assert.equal(journeyPosition(archived,'2026-12-26').phase,'archived');assert.equal(journeyPosition(archived,'2026-12-26').nextReview,null);assert.equal(journeyPosition(archived,'2027-01-02').nextReview,null);assert.equal(journeyPosition(journey,'2027-01-02').reviewDue,true);});

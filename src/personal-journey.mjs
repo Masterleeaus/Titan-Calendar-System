@@ -16,7 +16,7 @@ export function validateJourney(input){
 export function journeyPosition(input,civilDate){
  const journey=validateJourney(input);
  const offset=toOffset(civilDate)-toOffset(journey.startDate);
- if(offset<0)return {offset,day:null,phase:'upcoming',reviewDue:false,nextReview:fromOffset(toOffset(journey.startDate))};
+ if(offset<0)return {offset,day:null,phase:journey.status==='archived'?'archived':'upcoming',reviewDue:false,nextReview:journey.status==='archived'?null:journey.startDate};
  const phase=journey.status==='archived'?'archived':'active';
  const remainder=offset%journey.reviewEvery;
  const next=toOffset(civilDate)+(remainder===0?journey.reviewEvery:journey.reviewEvery-remainder);
