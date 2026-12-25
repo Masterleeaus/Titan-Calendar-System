@@ -15,6 +15,7 @@ import timeGridPlugin from '@fullcalendar/timegrid';
 import {civilOffset,civilDate,nativeDate,formatNative,pairedOffsets} from './core.mjs';
 export default function App(){
  const [date,setDate]=useState(foundingToday);
+ const reviewNavigationGuard=useRef<()=>boolean>(()=>true);
  const [showSchedule,setShowSchedule]=useState(false);
  const [stored,setStored]=useState<{events:LocalEvent[];error:string}>({events:[],error:''});
  const [ready,setReady]=useState(false);
@@ -28,7 +29,7 @@ export default function App(){
  const [endTime,setEndTime]=useState('10:00');
  const [formError,setFormError]=useState('');
  function resetEventForm(){setEditing(null);setTitle('');setFormError('');setTimed(false);setStartTime('09:00');setEndTime('10:00');}
- function selectDate(next:string){if(next!==date&&editing)resetEventForm();setDate(next);}
+ function selectDate(next:string){if(next===date)return;if(saving.current||!reviewNavigationGuard.current())return;if(editing&&!window.confirm('Discard unsaved appointment edits?'))return;if(editing)resetEventForm();setDate(next);}
  async function save(events:LocalEvent[]){if(!ready||saving.current||stored.error)return false;saving.current=true;setBusy(true);try{const updated=await saveEventChanges(stored.events,events);setStored({events:updated,error:''});return true;}catch{setStored(v=>({...v,error:'Could not save events. Reload to recover or resolve concurrent changes.'}));return false;}finally{saving.current=false;setBusy(false);}}
  async function addEvent(){try{setFormError('');const event=validateEvent({id:editing??crypto.randomUUID(),title,start:timed?date+'T'+startTime+':00.000Z':date,allDay:!timed,end:timed?date+'T'+endTime+':00.000Z':undefined});if(timedConflicts(event,stored.events).length){setFormError('Appointment overlaps another timed event. Choose a different time.');return;}if(await save(editing?stored.events.map(x=>x.id===editing?event:x):[...stored.events,event])){resetEventForm();}}catch{setFormError('Enter a valid date and an end time after the start time.');}}
  let pair=null;
@@ -41,7 +42,7 @@ export default function App(){
  {stored.error&&<p role="alert">{stored.error}</p>}
  <form onSubmit={e=>{e.preventDefault();addEvent();}}><label>Event title <input value={title} onChange={e=>setTitle(e.target.value)} required maxLength={200}/></label> <label><input type="checkbox" checked={timed} onChange={e=>setTimed(e.target.checked)}/>Timed appointment (UTC)</label>{timed&&<><label>Start UTC<input type="time" required value={startTime} onChange={e=>setStartTime(e.target.value)}/></label><label>End UTC<input type="time" required value={endTime} onChange={e=>setEndTime(e.target.value)}/></label></>}{formError&&<p role="alert">{formError}</p>} <button disabled={!ready||busy||!pair||!title.trim()||!!stored.error}>{editing?'Save event':'Add event'}</button>{editing&&<button type="button" onClick={resetEventForm}>Cancel</button>}</form>
  <ul>{stored.events.filter(e=>e.start.slice(0,10)===date).map(e=><li key={e.id}>{e.title}{!e.allDay&&` · ${e.start.slice(11,16)}–${e.end?.slice(11,16)} UTC`} <button type="button" disabled={!ready||busy||!!stored.error} onClick={()=>{setEditing(e.id);setTitle(e.title);setTimed(!e.allDay);if(!e.allDay){setStartTime(e.start.slice(11,16));setEndTime(e.end?.slice(11,16)??'10:00')}}}>Edit</button> <button type="button" disabled={!ready||busy||!!stored.error} onClick={async()=>{if(await save(stored.events.filter(x=>x.id!==e.id))&&editing===e.id)resetEventForm();}}>Remove</button></li>)}</ul>
- {pair&&<Today key={date} date={date} events={stored.events}/>}
+ {pair&&<Today key={date} date={date} events={stored.events} navigationGuard={reviewNavigationGuard}/>}
  {pair&&<LessonReview key={date} date={date}/>}
  <Goals/>
  <Button onPress={()=>setShowSchedule(v=>!v)}>{showSchedule?'Hide':'Show'} civil schedule</Button>
