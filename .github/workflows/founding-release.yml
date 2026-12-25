@@ -20,6 +20,7 @@ jobs:
       - run: npm run build
       - run: node scripts/verify-dist.mjs
       - run: node scripts/package-founding.mjs
+      - run: cd dist-founding && sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: infinite-horizon-founding-release
