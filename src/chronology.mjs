@@ -1,4 +1,5 @@
-// Provisional signed civil-day coordinate, independent of calendar layout.
+// Signed civil-day adapter; native arithmetic delegates to the canonical engine.
+import {fromNativeOffset,toNativeOffset,reflectOffset} from './native-chronology.mjs';
 const DAY = 86400000;
 const REFERENCE = Date.UTC(2026,11,26);
 export function civilToOffset(date) {
@@ -15,7 +16,7 @@ export function offsetToCivil(n) {
   if(!/^\d{4}-/.test(iso)) throw new RangeError('Outside four-digit civil adapter range');
   return iso.slice(0,10);
 }
-export function reflect(n) { if(typeof n!=='bigint') throw new TypeError('Expected bigint'); return -n; }
+export function reflect(n) { return reflectOffset(n); }
 export function phase(n,period) {
   if(typeof n!=='bigint'||typeof period!=='bigint'||period<=0n) throw new RangeError('Expected bigint and positive period');
   return ((n%period)+period)%period;
@@ -23,10 +24,8 @@ export function phase(n,period) {
 export function paired(n) { return {forward:n,reflection:reflect(n)}; }
 
 export function offsetToNative(n) {
-  const w=phase(n,364n);
-  return {year:(n-w)/364n+1n,month:Number(w/28n)+1,day:Number(w%28n)+1};
+  return fromNativeOffset(n);
 }
 export function nativeToOffset({year,month,day}) {
-  if(typeof year!=='bigint'||!Number.isInteger(month)||month<1||month>13||!Number.isInteger(day)||day<1||day>28) throw new RangeError('Invalid native date');
-  return (year-1n)*364n+BigInt((month-1)*28+day-1);
+  return toNativeOffset({year,month,day});
 }
