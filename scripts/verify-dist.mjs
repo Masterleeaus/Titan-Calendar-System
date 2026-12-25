@@ -3,6 +3,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync, existsSync, statSync} from 'node:fs';
 import {resolve, sep} from 'node:path';
 import vm from 'node:vm';
+import {packageNoticeFiles} from './runtime-notices.mjs';
 const root=resolve('dist');
 function asset(url){
  assert.ok(url.startsWith('/')&&!url.includes('..'),'Expected safe root-relative asset: '+url);
@@ -23,6 +24,21 @@ const cache=JSON.parse(sw.match(/const CACHE=("[^"\n]+");/)[1]);
 assert.ok(cache.endsWith('-'+publicHash.digest('hex').slice(0,20)),'Service-worker cache must include public asset content');
 const shell=JSON.parse(sw.match(/const SHELL=(\[[^\n]+\]);/)[1]);
 for(const entry of shell)asset(entry);
+assert.ok(shell.includes('/third-party-notices.json'),'Missing offline package notices');
+const notices=JSON.parse(readFileSync(asset('/third-party-notices.json'),'utf8'));
+const lock=JSON.parse(readFileSync(resolve('package-lock.json'),'utf8')).packages;
+assert.ok(Array.isArray(notices)&&notices.length>0,'Missing runtime notices');
+const noticePaths=new Set();
+for(const pkg of notices){
+ assert.ok(typeof pkg.path==='string'&&pkg.path.startsWith('node_modules/')&&!pkg.path.split('/').includes('..')&&!noticePaths.has(pkg.path),'Invalid or duplicate package notice path');
+ noticePaths.add(pkg.path);
+ const dir=resolve(pkg.path),metadata=JSON.parse(readFileSync(resolve(dir,'package.json'),'utf8'));
+ assert.equal(pkg.name,metadata.name);assert.equal(pkg.version,metadata.version);assert.equal(pkg.license,metadata.license);
+ assert.equal(pkg.version,lock[pkg.path]?.version);assert.equal(pkg.license,lock[pkg.path]?.license);
+ assert.deepEqual(pkg.files.map(f=>f.name),packageNoticeFiles(dir));
+ assert.ok(pkg.files.some(f=>/^(?:licen[cs]e|copying)(?:[._-].*)?$/i.test(f.name)));
+ for(const file of pkg.files)assert.equal(file.text,readFileSync(resolve(dir,file.name),'utf8'));
+}
 for(const name of publicNames)assert.ok(shell.includes('/'+name),'Uncached public asset: '+name);
 for(const match of html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)){
  asset(match[1]);assert.ok(shell.includes(match[1]),'Uncached application asset: '+match[1]);

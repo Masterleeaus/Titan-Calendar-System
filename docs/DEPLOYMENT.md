@@ -3,7 +3,7 @@
 The initial application is a static Vite build. No application server, database server, AI key or paid API is required. User records remain in browser storage. HTTPS is required for secure browser APIs.
 
 ## Release gate
-Use Node 22. Run `npm ci --no-audit --no-fund` against the committed lockfile. Run `npm test`, `npm run test:integration`, `npm run build` (includes TypeScript checking), and `node scripts/verify-dist.mjs`. Do not deploy if any gate fails. The Production build workflow uploads `infinite-horizon-dist` on success.
+Use Node 22. Run `npm ci --no-audit --no-fund` against the committed lockfile. Run `npm test`, `npm run test:integration`, `npm run build` (includes TypeScript checking), and `node scripts/verify-dist.mjs`. Do not deploy if any gate fails. The Production build workflow uploads `infinite-horizon-dist` on success. Keep the generated `third-party-notices.json` with the compiled artifact; it contains verbatim license and notice files from locked packages represented in the emitted runtime modules. Review any separately vendored components and project/artwork distribution rights before public release.
 
 ## DirectAdmin hosting
 Create a dedicated domain/subdomain with TLS in DirectAdmin. Download the successful build artifact, extract it locally, and upload the contents of `dist/` (not the enclosing folder) to the dedicated site's document root. Preserve any existing site and back up its files before replacement. Do not upload source, node_modules or credentials. Vite defaults to root hosting; subdirectory hosting requires a separately configured base.
