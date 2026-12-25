@@ -1,6 +1,10 @@
 name: Founding visual release
 on:
   workflow_dispatch:
+  push:
+    paths: ['founding/**', 'scripts/package-founding.mjs', '.github/workflows/founding-release.yml']
+  pull_request:
+    paths: ['founding/**', 'scripts/package-founding.mjs', '.github/workflows/founding-release.yml']
 permissions:
   contents: read
 jobs:
