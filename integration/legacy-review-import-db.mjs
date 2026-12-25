@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {db,loadDailyReview,putDailyReview} from '../src/db.ts';
+import {db,loadDailyReview,putDailyReview,validateStoredReview} from '../src/db.ts';
 const date='2026-12-26', key='ih.review.v1.'+date, marker='review-import:'+date;
 const review={date,intention:'old',commitments:[{text:'task',done:false}],outcome:'',lesson:'',tomorrow:'next'};
 async function withDB(fn){
@@ -55,3 +55,9 @@ test('array-level metadata and sparse commitment rows are protected',async()=>wi
  await assert.rejects(loadDailyReview(date));
  assert.equal((await db.reviews.get(date)).commitments.length,1);
 }));
+test('previous plan preview validator rejects unfamiliar or sensitive rows',()=>{
+ assert.equal(validateStoredReview(review).tomorrow,'next');
+ for(const row of [{...review,sensitive:true},{...review,sensitive:undefined},{...review,metadata:{retain:true}}]){
+  assert.throws(()=>validateStoredReview(row));
+ }
+});

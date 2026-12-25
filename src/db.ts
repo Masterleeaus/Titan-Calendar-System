@@ -48,7 +48,7 @@ export async function putGoal(goal:Goal,before:Goal|null,expectedJourneyId:strin
 
 // Unknown properties may contain evidence from a newer schema. Do not expose such
 // records to an editor which can remove commitment rows, or mark them imported.
-function validateStoredReview(row:DailyReview):DailyReview{
+export function validateStoredReview(row:DailyReview):DailyReview{
  const exact=(value:unknown,keys:string[])=>!!value&&typeof value==='object'&&!Array.isArray(value)&&Object.getPrototypeOf(value)===Object.prototype&&Object.keys(value).length===keys.length&&keys.every(k=>Object.hasOwn(value,k));
  validateReview(row);
  const commitmentKeys=Object.keys(row.commitments);

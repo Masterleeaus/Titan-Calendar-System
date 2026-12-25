@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
-import {emptyReview,validateReview,previousPlanDate,carryForwardPlan} from './daily-review.mjs';
-import {db,loadDailyReview,putDailyReview,type DailyReview,type LocalEvent} from './db';
+import {emptyReview,previousPlanDate,carryForwardPlan} from './daily-review.mjs';
+import {db,loadDailyReview,putDailyReview,validateStoredReview,type DailyReview,type LocalEvent} from './db';
 import {eventsOnCivilDate} from './event-store.mjs';
 type Props={date:string;navigationGuard:{current:()=>boolean};events:LocalEvent[]};
 export default function Today({date,events,navigationGuard}:Props){
@@ -19,7 +19,7 @@ export default function Today({date,events,navigationGuard}:Props){
   try{
    const sourceDate=previousPlanDate(date),row=await db.reviews.get(sourceDate);
    if(!row){setPriorStatus('No previous-day review is saved in this app.');return;}
-   const valid=validateReview(row) as DailyReview;
+   const valid=validateStoredReview(row);
    if(valid.date!==sourceDate)throw new Error('Unexpected review date');
    if(!valid.tomorrow.trim()){setPriorStatus('The saved previous-day review has no next-day plan.');return;}
    setPrior(valid);
