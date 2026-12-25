@@ -1,3 +1,6 @@
 # Implementation roadmap
 
 P0: ratify civil rules, epoch and intercalary semantics; implement pure conversion and exhaustive tests; enforce no inherited observances. P1: calendar UI, date converter, accessible navigation, local timezone behavior, API and documentation. P2: optional astronomy layer, offline PWA, interoperability exports with no default legacy events, long-range drift study. Release gate: verified round trips, leap and timezone tests, accessibility checks, no seeded holidays, published versioned specification. No feature is represented as implemented until verified.
+
+## Convergence principle
+Titan is a shared chronological framework for integration, not segregation or replacement. Existing calendars and traditions retain their validity in their own contexts. Differences should be mapped and integrated where meaningful, reinforcing shared understanding without forced uniformity. The native Titan calendar contains no inherited festivals or observances; optional external calendar views may represent them with clear provenance and user consent. Preserve source dates and semantics; never erase or overwrite external traditions. Astronomical cycles remain distinct observations rather than being forced into artificial agreement.
