@@ -40,3 +40,11 @@ export async function appendOccurrenceBatch(db,batch){
 
 // An append refreshes the saved snapshot; never refresh underneath a separate draft.
 export function canAppendOccurrences(editing,title,timed){return editing===null&&!title.trim()&&!timed;}
+
+// Warn before reload/close while a separate appointment draft or transaction is pending.
+export function watchAppointmentDraft(target,editing,title,timed,busy){
+ if(!busy&&canAppendOccurrences(editing,title,timed))return ()=>{};
+ const warn=event=>{event.preventDefault();event.returnValue='';};
+ target.addEventListener('beforeunload',warn);
+ return ()=>target.removeEventListener('beforeunload',warn);
+}
