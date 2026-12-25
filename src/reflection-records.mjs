@@ -19,3 +19,9 @@ export function lessonRecord(decision,outcome,input){
  if(outcome.decisionId!==decision.id||input.outcomeId!==outcome.id)throw new RangeError('Outcome mismatch');
  return {id:text(input.id,'ID'),decisionId:decision.id,outcomeId:outcome.id,lesson:text(input.lesson,'Lesson'),recordedAt:text(input.recordedAt,'Recorded time'),sensitive:sensitivity(decision)};
 }
+
+/** Unknown explicit sensitivity is never displayed; legacy omitted sensitivity remains supported. */
+export function reflectionRecordVisible(record,revealSensitive=false){
+ if(!record||typeof record!=='object'||Array.isArray(record))return false;
+ try{return !sensitivity(record)||revealSensitive===true;}catch{return false;}
+}

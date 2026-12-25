@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "test:integration": "node --test integration/journey-db.mjs integration/portable-export.mjs integration/recurrence-db.mjs"
+    "test:integration": "node --test integration/journey-db.mjs integration/portable-export.mjs integration/recurrence-db.mjs integration/event-persistence-db.mjs"
   },
   "dependencies": {
     "@fullcalendar/core": "^6.1.15",
