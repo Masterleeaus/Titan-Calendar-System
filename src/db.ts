@@ -4,7 +4,7 @@ import {decisionRecord,outcomeRecord,lessonRecord} from './reflection-records.mj
 import {validateReview,emptyReview} from './daily-review.mjs';
 import {validateGoals,validateGoal,validateStoredGoal,effectiveJourney,goalSnapshot} from './goals.mjs';
 import Dexie, {type Table} from 'dexie';
-import {decodeEvents} from './event-store.mjs';
+import {loadLegacyAppointments} from './legacy-event-import.mjs';
 import {persistEventChanges} from './event-persistence.mjs';
 export type LocalEvent={id:string;title:string;start:string;allDay:boolean;end?:string};
 export type Journey={id:string;name:string;startDate:string;purpose:string;reviewEvery:number;status:'active'|'archived'};
@@ -25,16 +25,7 @@ class HorizonDatabase extends Dexie {
  constructor(){super('infinite-horizon');this.version(1).stores({events:'id,start',metadata:'key'});this.version(2).stores({goals:'id,parentId,status'});this.version(3).stores({reviews:'date'});this.version(4).stores({decisions:'id,eventDay',outcomes:'id,decisionId',lessons:'id,decisionId,outcomeId'});this.version(5).stores({journeys:'id,status,startDate'});}
 }
 export const db=new HorizonDatabase();
-export async function loadEvents():Promise<LocalEvent[]>{
- return db.transaction('rw',db.events,db.metadata,async()=>{
-  if(!(await db.metadata.get('legacy-events-v1'))){
-   const legacy:LocalEvent[]=decodeEvents(localStorage.getItem('ih.events.v1'));
-   for(const event of legacy) if(!(await db.events.get(event.id))) await db.events.add(event);
-   await db.metadata.put({key:'legacy-events-v1',value:'imported'});
-  }
-  return db.events.toArray();
- });
-}
+export async function loadEvents():Promise<LocalEvent[]>{return loadLegacyAppointments(db,localStorage);}
 export async function saveEventChanges(before:LocalEvent[],after:LocalEvent[]):Promise<LocalEvent[]>{return persistEventChanges(db,before,after);}
 export async function loadGoals():Promise<Goal[]>{return validateGoals((await db.goals.toArray()).map(validateStoredGoal)) as Goal[];}
 export async function putGoal(goal:Goal,before:Goal|null,expectedJourneyId:string|null,expectedGoals:Goal[]):Promise<Goal[]>{

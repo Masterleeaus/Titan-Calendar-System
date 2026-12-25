@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
-import {emptyReview} from './daily-review.mjs';
-import {loadDailyReview,putDailyReview,type DailyReview,type LocalEvent} from './db';
+import {emptyReview,validateReview,previousPlanDate,carryForwardPlan} from './daily-review.mjs';
+import {db,loadDailyReview,putDailyReview,type DailyReview,type LocalEvent} from './db';
 import {eventsOnCivilDate} from './event-store.mjs';
 type Props={date:string;navigationGuard:{current:()=>boolean};events:LocalEvent[]};
 export default function Today({date,events,navigationGuard}:Props){
@@ -12,6 +12,21 @@ export default function Today({date,events,navigationGuard}:Props){
  useEffect(()=>{let active=true;loadDailyReview(date).then(review=>{if(active){baseline.current=review;setState({review,error:''});setReady(true)}}).catch(()=>{if(active)setState(v=>({...v,error:'Review could not be loaded. Existing data is protected.'}))});return()=>{active=false}},[date]);
  const [draft,setDraft]=useState('');
  const [saved,setSaved]=useState(false);
+ const [prior,setPrior]=useState<DailyReview|null>(null),[priorBusy,setPriorBusy]=useState(false),[priorStatus,setPriorStatus]=useState('');
+ async function previewPrior(){
+  if(priorBusy||saving.current)return;
+  setPrior(null);setPriorStatus('');setPriorBusy(true);
+  try{
+   const sourceDate=previousPlanDate(date),row=await db.reviews.get(sourceDate);
+   if(!row){setPriorStatus('No previous-day review is saved in this app.');return;}
+   const valid=validateReview(row) as DailyReview;
+   if(valid.date!==sourceDate)throw new Error('Unexpected review date');
+   if(!valid.tomorrow.trim()){setPriorStatus('The saved previous-day review has no next-day plan.');return;}
+   setPrior(valid);
+  }catch{setPriorStatus('Could not read the previous-day plan. Existing records remain unchanged.');}
+  finally{setPriorBusy(false);}
+ }
+
  const r=state.review;
  const dirty=JSON.stringify(r)!==JSON.stringify(baseline.current)||!!draft.trim();
  useEffect(()=>{
@@ -27,6 +42,11 @@ export default function Today({date,events,navigationGuard}:Props){
  {state.error&&<p role="alert">{state.error}</p>}
  {!ready&&!state.error&&<p role="status">Opening review…</p>}
  <fieldset disabled={!ready||busy||!!state.error}><label>Intention<textarea value={r.intention} onChange={e=>update({...r,intention:e.target.value})}/></label>
+ <div><button type="button" disabled={priorBusy} onClick={()=>void previewPrior()}>{priorBusy?'Reading saved plan…':'Preview previous day’s next-day plan'}</button>
+ {priorStatus&&<p role="status">{priorStatus}</p>}
+ {prior&&<><p>Saved previous-day plan ({prior.date}):</p><p style={{whiteSpace:'pre-wrap'}}>{prior.tomorrow}</p>
+ <button type="button" disabled={r.intention!==''||priorBusy} onClick={()=>{if(r.intention!==''||saving.current)return;try{update(carryForwardPlan(r,prior));setPrior(null);setPriorStatus('Copied into this unsaved intention. Save your daily review to keep it.');}catch{setPriorStatus('Could not copy this plan. Existing intention remains unchanged.');}}}>Copy into empty intention draft</button>{r.intention!==''&&<p>Your current intention is not empty. Copying is disabled to preserve it.</p>}<button type="button" onClick={()=>{setPrior(null);setPriorStatus('');}}>Hide preview</button></>}
+ </div>
  <h3>Personal commitments</h3>{r.commitments.map((c:{text:string;done:boolean},i:number)=><div key={i}><label><input type="checkbox" checked={c.done} onChange={e=>update({...r,commitments:r.commitments.map((x:{text:string;done:boolean},j:number)=>j===i?{...x,done:e.target.checked}:x)})}/>{c.text}</label><button type="button" onClick={()=>update({...r,commitments:r.commitments.filter((_:unknown,j:number)=>i!==j)})}>Remove</button></div>)}
  <label>New commitment<input value={draft} onChange={e=>{setSaved(false);setDraft(e.target.value)}}/></label><button type="button" disabled={!draft.trim()||r.commitments.length>=3} onClick={()=>{update({...r,commitments:[...r.commitments,{text:draft.trim(),done:false}]});setDraft('')}}>Add commitment</button>{draft.trim()&&<><p role="status">Add or discard the pending commitment before saving your review.</p><button type="button" onClick={()=>setDraft('')}>Discard pending commitment</button></>}
  {(['outcome','lesson','tomorrow'] as const).map(k=><label key={k}>{k}<textarea value={r[k]} onChange={e=>update({...r,[k]:e.target.value})}/></label>)}
