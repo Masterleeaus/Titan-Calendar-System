@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {civilOffset,nativeDate,formatNative} from '../src/core.mjs';
 const html=readFileSync(new URL('../founding/index.html',import.meta.url),'utf8');
 const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 function renderAt(iso){
@@ -23,4 +24,15 @@ test('founding dawn transition within two seconds of modelled boundary',()=>{ass
 
 test('founding converter and month navigation remain functional',()=>{const e=renderAt('2026-12-25T20:00:00Z');assert.equal(e.get('explore-forward').textContent,'01.01.01');e.get('month-next').listeners.click();assert.match(e.get('month').textContent,/Month 2/);e.get('month-today').listeners.click();assert.match(e.get('month').textContent,/Month 1/)});
 
-test('preview civil converter uses canonical signed year, no year zero',()=>{const e=renderAt('2026-12-25T20:00:00Z');e.get('explore-date').value='2026-12-25';e.get('explore-date').listeners.change();assert.equal(e.get('explore-forward').textContent,'28.13.-01');assert.equal(e.get('explore-reverse').textContent,'02.01.01');e.get('month-prev').listeners.click();assert.match(e.get('month').textContent,/Month 13 · Year -1/);});
+test('standalone explorer agrees with the current application chronology on both sides of the epoch',()=>{
+ const e=renderAt('2026-12-25T20:00:00Z');
+ for(const date of ['2024-12-28','2025-12-27','2026-12-25','2026-12-26','2026-12-27','2027-12-24','2027-12-25','2028-02-29']){
+  const n=civilOffset(date);
+  e.get('explore-date').value=date;
+  e.get('explore-date').listeners.change();
+  assert.equal(e.get('explore-forward').textContent,formatNative(nativeDate(n)),date);
+  assert.equal(e.get('explore-reverse').textContent,formatNative(nativeDate(-n)),date);
+ }
+ e.get('month-prev').listeners.click();
+ assert.equal(e.get('month').textContent,'Month 13 · Year '+nativeDate(-1).year);
+});
