@@ -1,10 +1,13 @@
+import {validateGoals} from './goals.mjs';
 import Dexie, {type Table} from 'dexie';
 import {decodeEvents,encodeEvents} from './event-store.mjs';
 export type LocalEvent={id:string;title:string;start:string;allDay:boolean;end?:string};
+export type Goal={id:string;title:string;status:'active'|'completed'|'paused';parentId:string|null};
 class HorizonDatabase extends Dexie {
+ goals!:Table<Goal,string>;
  events!:Table<LocalEvent,string>;
  metadata!:Table<{key:string;value:string},string>;
- constructor(){super('infinite-horizon');this.version(1).stores({events:'id,start',metadata:'key'});}
+ constructor(){super('infinite-horizon');this.version(1).stores({events:'id,start',metadata:'key'});this.version(2).stores({goals:'id,parentId,status'});}
 }
 export const db=new HorizonDatabase();
 export async function loadEvents():Promise<LocalEvent[]>{
@@ -33,3 +36,6 @@ export async function saveEventChanges(before:LocalEvent[],after:LocalEvent[]):P
   return db.events.toArray();
  });
 }
+
+export async function loadGoals():Promise<Goal[]>{return db.goals.toArray();}
+export async function putGoal(goal:Goal):Promise<Goal[]>{return db.transaction('rw',db.goals,async()=>{const all=await db.goals.toArray();const next=validateGoals([...all.filter(g=>g.id!==goal.id),goal]);await db.goals.put(next.find(g=>g.id===goal.id)! as Goal);return db.goals.toArray();});}
