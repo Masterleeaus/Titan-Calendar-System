@@ -160,31 +160,38 @@ function selectPlanDay(next){
  try{data=read();loadDay(next);drawLists();return true;}catch{status('Could not read saved data.');get('personal-day').value=day;return false;}
 }
 function validMilestones(value){return value===undefined||Array.isArray(value)&&value.length<=20&&value.every(m=>m&&typeof m.title==='string'&&m.title.trim().length>0&&m.title.length<=200&&typeof m.done==='boolean');}
+let renderedGoals=null,goalInputs=[],goalFocus=[],pendingGoalRender=null;
 function drawGoals(){
+ const snapshot=JSON.stringify(data.goals);if(snapshot===renderedGoals)return;
+ let drafts=goalInputs.map(input=>input.value),focus=null;
+ if(pendingGoalRender){({drafts,focus}=pendingGoalRender);}else if(renderedGoals!==null&&drafts.some(d=>d.trim())){
+  const previous=JSON.parse(renderedGoals);if(previous.some((g,i)=>JSON.stringify(g)!==JSON.stringify(data.goals[i]))){status('Goals changed in another tab; copy unsaved milestones before reloading.');return;}
+ }
+ renderedGoals=snapshot;goalInputs=[];goalFocus=[];
  const list=get('personal-goals');list.replaceChildren();
- const snapshot=JSON.stringify(data.goals);
- const update=change=>commit(v=>{if(JSON.stringify(v.goals)!==snapshot)throw Error('Goals changed in another tab; reload');change(v.goals);});
+ const update=(change,mutateDrafts,focus)=>{const drafts=goalInputs.map(input=>input.value);if(mutateDrafts)mutateDrafts(drafts);pendingGoalRender={drafts,focus};try{return commit(v=>{if(JSON.stringify(v.goals)!==snapshot)throw Error('Goals changed in another tab; reload');change(v.goals);});}finally{pendingGoalRender=null;}};
  data.goals.forEach((g,i)=>{
   const card=document.createElement('li');card.className='goal-path-card';
   const label=document.createElement('label');label.className='goal-heading';
-  const check=document.createElement('input');check.type='checkbox';check.checked=g.done;check.addEventListener('change',()=>{if(!update(items=>{items[i].done=check.checked;}))check.checked=g.done;});
+  const check=document.createElement('input');check.type='checkbox';check.checked=g.done;check.addEventListener('change',()=>{if(!update(items=>{items[i].done=check.checked;},null,{i,kind:'check'}))check.checked=g.done;});
   label.append(check,document.createTextNode(' '+g.title));card.append(label);
   const milestones=g.milestones??[],done=milestones.filter(m=>m.done).length;
   const summary=document.createElement('p');summary.className='goal-note';summary.textContent=milestones.length?done+' of '+milestones.length+' milestones completed':(g.done?'Goal marked complete':'Add milestones to map your next steps.');card.append(summary);
   const meter=document.createElement('progress');meter.className='horizon-progress';meter.max=Math.max(1,milestones.length);meter.value=milestones.length?done:Number(g.done);meter.setAttribute('aria-label','Completed steps for '+g.title);card.append(meter);
   const track=document.createElement('div');track.className='milestone-track';track.setAttribute('aria-hidden','true');const nodes=document.createElement('ul');nodes.className='milestone-list';
-  milestones.forEach((m,j)=>{
+  const stepChecks=[];milestones.forEach((m,j)=>{
    const node=document.createElement('span');node.className='milestone-node'+(m.done?' complete':'');track.append(node);
    const row=document.createElement('li');row.className='milestone-row';const ml=document.createElement('label');ml.className='milestone-label';const mc=document.createElement('input');mc.type='checkbox';mc.checked=m.done;
-   mc.addEventListener('change',()=>{if(!update(items=>{items[i].milestones[j].done=mc.checked;}))mc.checked=m.done;});ml.append(mc,document.createTextNode(' '+m.title));
-   row.append(ml,removeButton('Remove step',()=>update(items=>{items[i].milestones.splice(j,1);})));nodes.append(row);
+   mc.addEventListener('change',()=>{if(!update(items=>{items[i].milestones[j].done=mc.checked;},null,{i,kind:'step',j}))mc.checked=m.done;});ml.append(mc,document.createTextNode(' '+m.title));
+   row.append(ml,removeButton('Remove step',()=>update(items=>{items[i].milestones.splice(j,1);},null,{i,kind:'input'})));nodes.append(row);stepChecks.push(mc);
   });
   card.append(track,nodes);
-  const entry=document.createElement('div');entry.className='milestone-entry';const input=document.createElement('input');input.type='text';input.maxLength=200;input.placeholder='Next meaningful step';input.setAttribute('aria-label','New milestone for '+g.title);
-  const add=removeButton('Add step',()=>{const title=input.value.trim();if(!title||title.length>200){status('Enter a milestone of 1 to 200 characters.');return;}update(items=>{const steps=items[i].milestones??(items[i].milestones=[]);if(steps.length>=20)throw Error('Milestone limit reached');steps.push({title,done:false});});});
+  const entry=document.createElement('div');entry.className='milestone-entry';const input=document.createElement('input');input.type='text';input.maxLength=200;input.placeholder='Next meaningful step';input.setAttribute('aria-label','New milestone for '+g.title);input.value=drafts[i]??'';goalInputs[i]=input;goalFocus[i]={check,input,steps:stepChecks};
+  const add=removeButton('Add step',()=>{const title=input.value.trim();if(!title||title.length>200){status('Enter a milestone of 1 to 200 characters.');return;}update(items=>{const steps=items[i].milestones??(items[i].milestones=[]);if(steps.length>=20)throw Error('Milestone limit reached');steps.push({title,done:false});},drafts=>{drafts[i]='';},{i,kind:'input'});});
   input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();add.click();}});
-  entry.append(input,add);card.append(entry,removeButton('Remove goal',()=>{if(confirm('Remove this goal and its milestones?'))update(items=>items.splice(i,1));}));list.append(card);
+  entry.append(input,add);card.append(entry,removeButton('Remove goal',()=>{if(confirm('Remove this goal and its milestones?'))update(items=>items.splice(i,1),drafts=>drafts.splice(i,1),{kind:'new'});}));list.append(card);
  });
+ if(focus){const target=focus.kind==='new'?get('personal-goal'):focus.kind==='step'?goalFocus[focus.i]?.steps[focus.j]:goalFocus[focus.i]?.[focus.kind];target?.focus?.();}
 }
 function drawLists(){drawJourney();drawReflection();const done=data.goals.filter(g=>g.done).length;get('horizon-plans').textContent=String(Object.keys(data.days).length);get('horizon-goals').textContent=done+' / '+data.goals.length;get('horizon-goal-progress').max=Math.max(1,data.goals.length);get('horizon-goal-progress').value=done;get('horizon-media').textContent=String(data.media.length);drawGoals();const media=get('personal-media-list');media.replaceChildren();data.media.forEach(m=>{const li=document.createElement('li'),a=document.createElement('a');a.href=m.url;a.textContent=m.title;a.target='_blank';a.rel='noopener noreferrer';li.append(a,document.createTextNode(' · '+new URL(m.url).hostname+' '),removeButton('Remove source',()=>commit(v=>{v.media=v.media.filter(x=>x.url!==m.url)})));media.append(li);});}
 try{data=read();const initial=get('explore-date').value;loadDay(initial);loadJourneySettings();drawLists();for(const id of ['personal-fields','personal-goal-fields','personal-media-fields','personal-export','journey-fields'])get(id).disabled=false;}catch(e){blocked=true;get('horizon-local-status').textContent='Local storage unavailable or invalid; saved records have not been replaced.';status('Local planner storage unavailable or invalid. Existing data was not replaced.');return;}
