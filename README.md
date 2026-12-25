@@ -18,3 +18,6 @@ One shared signed chronology; interoperable external calendars; no inherited nat
 
 ## Delivery
 P0 core MVP, P1 solar/widgets/adapters/optional AI, P2 briefing and advanced adaptation. See [roadmap](docs/ROADMAP.md) for active issue ownership.
+
+## Implementation coordination
+[Active issue dependency map](docs/IMPLEMENTATION-DEPENDENCIES.md). Independent modules may proceed concurrently; release acceptance requires verified integration.
