@@ -1,6 +1,9 @@
 import LegacyStorageAudit from './LegacyStorageAudit';
 import PortableExport from './PortableExport';
 import CivilCalendarExport from './CivilCalendarExport';
+import RecurringAppointments from './RecurringAppointments';
+import AppointmentImportPreview from './AppointmentImportPreview';
+import {appendOccurrenceBatch} from './recurrence.mjs';
 import PersonalJourneys from './PersonalJourneys';
 import DecisionJournal from './DecisionJournal';
 import IndividualMedia from './IndividualMedia';
@@ -10,7 +13,7 @@ import Today from './Today';
 import {solarLabel} from './founding-solar.mjs';
 function foundingToday(){return solarLabel(new Date(),'Australia/Melbourne',-37.8136,144.9631).date;}
 import {eventFromForm,timedConflicts,eventsOnCivilDate,conflictsOnCivilDate} from './event-store.mjs';
-import {loadEvents,saveEventChanges,type LocalEvent} from './db';
+import {db,loadEvents,saveEventChanges,type LocalEvent} from './db';
 import NativeGrid from './NativeGrid';
 import {useEffect,useRef,useState} from 'react';
 import {Button} from 'react-aria-components';
@@ -39,7 +42,7 @@ export default function App(){
  const eventEndDate=endCivilDate??eventStartDate;
  function resetEventForm(){setEditing(null);setEditDate(null);setTitle('');setFormError('');setTimed(false);setStartTime('09:00');setEndTime('10:00');setEndCivilDate(null);}
  function selectDate(next:string){if(next===date)return;if(saving.current||!reviewNavigationGuard.current())return;if(!editing&&(title.trim()||timed)&&!window.confirm('Discard unsaved new appointment?'))return;if(!editing)resetEventForm();setDate(next);}
- async function save(events:LocalEvent[]){if(!ready||saving.current||stored.error)return false;saving.current=true;setBusy(true);try{const updated=await saveEventChanges(stored.events,events);setStored({events:updated,error:''});return true;}catch{setStored(v=>({...v,error:'Could not save events. Reload to recover or resolve concurrent changes.'}));return false;}finally{saving.current=false;setBusy(false);}}
+ async function save(events:LocalEvent[],appendOnly=false){if(!ready||saving.current||stored.error)return false;saving.current=true;setBusy(true);try{const updated:LocalEvent[]=appendOnly?await appendOccurrenceBatch(db,events):await saveEventChanges(stored.events,events);setStored({events:updated,error:''});return true;}catch{setStored(v=>({...v,error:'Could not save events. Reload to recover or resolve concurrent changes.'}));return false;}finally{saving.current=false;setBusy(false);}}
  async function addEvent(){try{setFormError('');const original=editing?stored.events.find(x=>x.id===editing):undefined;const eventDate=editing?editDate:date;if(!eventDate||editing&&!original){setFormError('The original appointment is unavailable. Cancel and reload.');return;}const event=eventFromForm({id:editing??crypto.randomUUID(),title,date:eventDate,timed,startTime,endTime,endCivilDate:eventEndDate},original);if(timedConflicts(event,stored.events).length){setFormError('Appointment overlaps another timed event. Choose a different time.');return;}if(await save(editing?stored.events.map(x=>x.id===editing?event:x):[...stored.events,event])){resetEventForm();}}catch{setFormError('Enter valid UTC dates and times, with the end after the start.');}}
  let pair=null;
  try { const p=pairedOffsets(civilOffset(date)); pair={forward:formatNative(nativeDate(p.forward)),reverse:formatNative(nativeDate(p.reflection)),civil:civilDate(p.reflection)}; } catch {}
@@ -57,9 +60,11 @@ export default function App(){
  <DecisionJournal date={pair?date:foundingToday()}/>
  <PersonalJourneys date={pair?date:null}/>
  <Goals/>
+ <RecurringAppointments date={pair?date:null} events={stored.events} disabled={!ready||busy||!!stored.error} append={rows=>save(rows,true)}/>
  <CivilCalendarExport events={stored.events} disabled={!ready||busy||!!stored.error}/>
  <LegacyStorageAudit/>
  <PortableExport/>
+ <AppointmentImportPreview events={stored.events} disabled={!ready||busy||!!stored.error}/>
  <Button onPress={()=>setShowSchedule(v=>!v)}>{showSchedule?'Hide':'Show'} civil schedule</Button>
  {showSchedule&&<FullCalendar plugins={[dayGridPlugin,timeGridPlugin]} timeZone="UTC" initialView="dayGridMonth" initialDate={pair?date:undefined} key={date} headerToolbar={{left:'prev,next today',center:'title',right:'dayGridMonth,timeGridWeek'}} events={stored.events}/>}
  <p>364-day native year · civil holiday overlays planned · no AI required.</p></main>;
