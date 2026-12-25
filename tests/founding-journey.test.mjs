@@ -45,3 +45,16 @@ test('invalid or concurrent journey changes cannot overwrite saved settings',()=
  const before=p.storage.get(key);p.get('journey-cadence').value='1.5';p.submit('journey-form');assert.equal(p.storage.get(key),before);
  const latest={...old,journey:{startDate:'2026-12-26',cadenceDays:14}};p.storage.set(key,JSON.stringify(latest));p.get('journey-cadence').value='28';p.submit('journey-form');assert.deepEqual(JSON.parse(p.storage.get(key)),latest);assert.match(p.get('personal-status').textContent,/changed in another tab/);
 });
+
+test('unknown private day and journey fields are retained, never silently overwritten or deleted',()=>{
+ const original={...old,days:{'2026-12-26':{...old.days['2026-12-26'],future:{evidence:'retain'}}},journey:{startDate:'2026-12-20',cadenceDays:7,future:{source:'retain'}}};
+ const p=setup(original),before=p.storage.get(key);
+ p.get('personal-intention').value='Changed';p.get('personal-intention').listeners.input();p.submit('personal-form');
+ assert.equal(p.storage.get(key),before);assert.match(p.get('personal-status').textContent,/Unsupported saved record fields/);
+ assert.equal(p.get('personal-intention').value,'Changed');
+ p.get('personal-delete').listeners.click();assert.equal(p.storage.get(key),before);
+ p.get('journey-cadence').value='14';p.submit('journey-form');assert.equal(p.storage.get(key),before);
+ p.get('journey-clear').listeners.click();assert.equal(p.storage.get(key),before);
+ p.get('personal-goal').value='Unrelated goal';p.submit('personal-goal-form');const saved=JSON.parse(p.storage.get(key));
+ assert.deepEqual(saved.days,original.days);assert.deepEqual(saved.journey,original.journey);assert.equal(saved.goals.length,2);
+});

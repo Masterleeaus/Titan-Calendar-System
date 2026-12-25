@@ -1,12 +1,14 @@
+import {wallTimeInstants} from './wall-time.mjs';
 import {validateEvent,eventFromForm,decodeEvents,encodeEvents,timedConflicts} from './event-store.mjs';
-// Fixed UTC repeats only. Each occurrence is an independent saved appointment.
-export function previewOccurrences({title,firstDate,frequency,count,timed,startTime,endTime}){
+// UTC or resolved local wall-time repeats; each occurrence is an independent saved appointment.
+export function previewOccurrences({title,firstDate,frequency,count,timed,startTime,endTime,timeZone='UTC'}){
  if(typeof title!=='string'||!title.trim()||title.trim().length>200||typeof timed!=='boolean')throw new RangeError('Enter an appointment title.');
  if(!Number.isInteger(count)||count<2||count>31||!['daily','weekly'].includes(frequency))throw new RangeError('Choose 2–31 daily or weekly occurrences.');
  const start=validateEvent({id:'preview',title,start:firstDate,allDay:true}).start;
  const midnight=Date.parse(start+'T00:00:00Z'),step=frequency==='daily'?1:7;
  return Array.from({length:count},(_,i)=>{
   const day=new Date(midnight+i*step*86400000).toISOString().split('T')[0];
+  if(timed&&timeZone!=='UTC'){const {id,...event}=validateEvent({id:'preview',title,allDay:false,...wallTimeInstants(day,startTime,endTime,timeZone)});return event;}
   const {id,...event}=eventFromForm({id:'preview',title,date:day,timed,startTime,endTime,endCivilDate:day},undefined);
   return event;
  });

@@ -32,3 +32,15 @@ test('never refresh the saved event snapshot underneath a separate appointment d
  assert.equal(canAppendOccurrences(null,'new unsaved title',false),false);
  assert.equal(canAppendOccurrences(null,'',true),false);
 });
+
+test('local repeats retain wall time through DST and resolve fractional zones and date lines',()=>{
+ const p=previewOccurrences({...base,firstDate:'2027-03-13',timed:true,timeZone:'America/New_York'});
+ assert.deepEqual(p.map(e=>e.start),['2027-03-13T14:00:00.000Z','2027-03-14T13:00:00.000Z','2027-03-15T13:00:00.000Z']);
+ assert.equal(p[1].end,'2027-03-14T14:00:00.000Z');
+ assert.equal(previewOccurrences({...base,timed:true,timeZone:'Asia/Kathmandu'})[0].start,'2027-01-30T03:15:00.000Z');
+ assert.equal(previewOccurrences({...base,timed:true,timeZone:'Pacific/Kiritimati'})[0].start,'2027-01-29T19:00:00.000Z');
+});
+test('reject a whole batch if any requested wall endpoint is missing or ambiguous',()=>{
+ for(const [firstDate,startTime,endTime,timeZone] of [['2027-03-13','02:30','03:30','America/New_York'],['2027-11-06','01:30','02:30','America/New_York'],['2027-04-03','01:45','02:45','Australia/Lord_Howe'],['2027-10-02','02:15','03:00','Australia/Lord_Howe'],['2011-12-29','09:00','10:00','Pacific/Apia']])assert.throws(()=>previewOccurrences({...base,firstDate,startTime,endTime,timeZone,timed:true}),/missing or ambiguous/);
+ for(const change of [{timeZone:'Invalid/Zone'},{timeZone:'+05:30'},{timeZone:'America/New_York',firstDate:'1999-12-31'},{timeZone:'America/New_York',firstDate:'2099-12-31'},{timeZone:'America/New_York',endTime:'08:00'}])assert.throws(()=>previewOccurrences({...base,timed:true,...change}));
+});
