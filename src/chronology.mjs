@@ -1,6 +1,6 @@
 // Provisional signed civil-day coordinate, independent of calendar layout.
 const DAY = 86400000;
-const REFERENCE = Date.UTC(2026,11,25);
+const REFERENCE = Date.UTC(2026,11,26);
 export function civilToOffset(date) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new RangeError('Expected ISO civil date');
   const ms = Date.parse(date+'T00:00:00Z');
