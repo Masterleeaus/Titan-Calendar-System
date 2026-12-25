@@ -17,11 +17,13 @@ assert.equal(manifest.start_url,'/');
 for(const icon of manifest.icons)asset(icon.src);
 const sw=readFileSync(asset('/sw.js'),'utf8');
 const publicHash=createHash('sha256');
-for(const name of ['manifest.webmanifest','horizon.svg'])publicHash.update(name).update(readFileSync(asset('/'+name)));
+const publicNames=['manifest.webmanifest',...new Set(manifest.icons.map(icon=>icon.src.slice(1)))];
+for(const name of publicNames)publicHash.update(name).update(readFileSync(asset('/'+name)));
 const cache=JSON.parse(sw.match(/const CACHE=("[^"\n]+");/)[1]);
 assert.ok(cache.endsWith('-'+publicHash.digest('hex').slice(0,20)),'Service-worker cache must include public asset content');
 const shell=JSON.parse(sw.match(/const SHELL=(\[[^\n]+\]);/)[1]);
 for(const entry of shell)asset(entry);
+for(const name of publicNames)assert.ok(shell.includes('/'+name),'Uncached public asset: '+name);
 for(const match of html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)){
  asset(match[1]);assert.ok(shell.includes(match[1]),'Uncached application asset: '+match[1]);
 }

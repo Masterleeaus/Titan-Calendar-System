@@ -32,7 +32,25 @@ mkdirSync(output);
 mkdirSync(join(output,'horizon-art'));
 copyFileSync(join(source,'index.html'),join(output,'index.html'));
 for(const name of files)copyFileSync(join(artwork,name),join(output,'horizon-art',name));
-const packaged=['index.html',...files.map(name=>'horizon-art/'+name)];
+const staticFiles=['manifest.webmanifest','horizon-192.png','horizon-512.png','pwa.mjs','assistant-ui.mjs','local-assistant.mjs'];
+for(const name of staticFiles){assert.ok(lstatSync(join(source,name)).isFile(),'Missing PWA asset: '+name);copyFileSync(join(source,name),join(output,name));}
+const shell=['index.html',...staticFiles,...files.map(name=>'horizon-art/'+name)];
+const version=createHash('sha256');for(const name of shell)version.update(name).update(readFileSync(join(output,name)));
+const worker=`const CACHE='infinite-horizon-founding-'+${JSON.stringify(version.digest('hex').slice(0,24))};
+const BASE=new URL('./',self.location.href);
+const SHELL=${JSON.stringify(shell)}.map(path=>new URL(path,BASE).href);
+self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL))));
+self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('infinite-horizon-founding-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',event=>{
+ const req=event.request,url=new URL(req.url);if(req.method!=='GET'||url.origin!==BASE.origin)return;
+ if(req.mode==='navigate'&&(url.pathname===BASE.pathname||url.pathname===new URL('index.html',BASE).pathname)){
+  event.respondWith(fetch(req).then(r=>r.ok?r:caches.open(CACHE).then(c=>c.match(new URL('index.html',BASE).href)).then(c=>c||r)).catch(()=>caches.open(CACHE).then(c=>c.match(new URL('index.html',BASE).href))));return;
+ }
+ if(SHELL.includes(url.href))event.respondWith(caches.open(CACHE).then(c=>c.match(req)).then(r=>r||fetch(req)));
+});
+`;
+writeFileSync(join(output,'sw.js'),worker,{flag:'wx'});
+const packaged=[...shell,'sw.js'];
 const checksums=packaged.map(name=>createHash('sha256').update(readFileSync(join(output,name))).digest('hex')+'  '+name).join('\n')+'\n';
 writeFileSync(join(output,'SHA256SUMS'),checksums,{flag:'wx'});
 console.log('Verified and packaged founding HTML and '+files.length+' self-hosted artwork files in dist-founding/.');

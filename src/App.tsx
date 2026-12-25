@@ -1,4 +1,5 @@
 import LocalBriefing from './LocalBriefing';
+import LocalAssistant from './LocalAssistant';
 import FounderCovenant from './FounderCovenant';
 import LegacyStorageAudit from './LegacyStorageAudit';
 import PortableExport from './PortableExport';
@@ -64,6 +65,7 @@ export default function App(){
  <DecisionJournal date={pair?date:foundingToday()}/>
  <PersonalJourneys date={pair?date:null}/>
  <Goals/>
+ <LocalAssistant/>
  {!canAppendOccurrences(editing,title,timed)&&<p role="status">Save or clear the single appointment draft before creating repeating appointments.</p>}
  <RecurringAppointments date={pair?date:null} events={stored.events} disabled={!ready||busy||!!stored.error||!canAppendOccurrences(editing,title,timed)} append={rows=>canAppendOccurrences(editing,title,timed)?save(rows,true):Promise.resolve(false)}/>
  <CivilCalendarExport events={stored.events} disabled={!ready||busy||!!stored.error}/>
