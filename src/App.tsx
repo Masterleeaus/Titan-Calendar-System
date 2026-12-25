@@ -10,7 +10,7 @@ export default function App(){
  const [showSchedule,setShowSchedule]=useState(false);
  let pair=null;
  try { const p=pairedOffsets(civilOffset(date)); pair={forward:formatNative(nativeDate(p.forward)),reverse:formatNative(nativeDate(p.reflection)),civil:civilDate(p.reflection)}; } catch {}
- return <main><h1>Titan Calendar ∞</h1><p>Independent chronology · civil scheduling</p>
+ return <main><header className="brand"><h1>Infinite Horizon ∞</h1><p>Reflect · Live · Create</p></header><p>Independent chronology · civil scheduling</p>
  <label>External civil date <input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>
  <section aria-live="polite">{pair?<><article><h2>Progression →</h2><p>{pair.forward}</p></article><article><h2>← Reflection</h2><p>{pair.reverse} · {pair.civil}</p></article></>:<p>Choose a supported civil date.</p>}</section>
  {pair&&<NativeGrid key={date} offset={civilOffset(date)} onSelect={n=>setDate(civilDate(n))}/>}
