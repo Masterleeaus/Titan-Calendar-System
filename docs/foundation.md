@@ -1,8 +1,5 @@
-# Foundation candidates (#14–#17, #21)
+# Software foundation (#40)
 
-- React Aria / internationalized-date: accessible multi-calendar components and civil adapters; evaluate custom calendar contract.
-- DayFlow (https://github.com/dayflow-js/calendar): MIT, alternative Jalali calendar support; evaluate native grid and recurrence assumptions.
-- FullCalendar React (https://github.com/fullcalendar/fullcalendar-react): MIT wrapper; evaluate conventional event scheduling only.
-- React Big Calendar (https://github.com/bigcalendar/react-big-calendar): conventional event views; evaluate localizer assumptions.
+FullCalendar Standard is provisionally selected for conventional appointment rendering, with React/TypeScript/Vite and React Aria accessibility. Native Titan arithmetic and custom grid remain independent. @internationalized/date supports external calendar adapters. DayFlow is a selective UI donor; Schedule-X is fallback; React Big Calendar is a comparison candidate.
 
-No donor selected or merged yet. Require working build, license audit, accessibility, custom month/week lengths, signed chronology, independent reflection, extension coverage and regression tests before ratification. Keep native observances empty. The mirror coordinate is a prototype, not a ratified phase relationship.
+Selection evidence: package manifests inspected; see decisions/001-dominant-foundation.md. Before ratification verify exact versions and licenses, reproducible build, mobile and keyboard interaction, timezone/recurrence behavior, native-grid integration, diverse outcomes and regression tests. No donor runtime tests are claimed here. Preserve provenance and rollback; avoid competing scheduling cores. No mandatory AI.
