@@ -1,6 +1,7 @@
 import LocalBriefing from './LocalBriefing';
 import LocalAssistant from './LocalAssistant';
 import FounderCovenant from './FounderCovenant';
+import Feedback from './Feedback';
 import LegacyStorageAudit from './LegacyStorageAudit';
 import PortableExport from './PortableExport';
 import CivilCalendarExport from './CivilCalendarExport';
@@ -24,7 +25,7 @@ import {Button} from 'react-aria-components';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
-import {civilOffset,civilDate,nativeDate,formatNative,pairedOffsets} from './core.mjs';
+import {civilOffset,civilDate,nativePairForCivilDate} from './core.mjs';
 export default function App(){
  const [date,setDate]=useState(foundingToday);
  const reviewNavigationGuard=useRef<()=>boolean>(()=>true);
@@ -50,11 +51,11 @@ export default function App(){
  async function commitImport(raw:string,expected:LocalEvent[]){if(!ready||saving.current||stored.error||!canAppendOccurrences(editing,title,timed))return false;saving.current=true;setBusy(true);try{const updated:LocalEvent[]=await importAppointments(db,raw,expected);setStored({events:updated,error:''});return true;}catch{return false;}finally{saving.current=false;setBusy(false);}}
  async function addEvent(){try{setFormError('');const original=editing?stored.events.find(x=>x.id===editing):undefined;const eventDate=editing?editDate:date;if(!eventDate||editing&&!original){setFormError('The original appointment is unavailable. Cancel and reload.');return;}const event=eventFromForm({id:editing??crypto.randomUUID(),title,date:eventDate,timed,startTime,endTime,endCivilDate:eventEndDate},original);if(timedConflicts(event,stored.events).length){setFormError('Appointment overlaps another timed event. Choose a different time.');return;}if(await save(editing?stored.events.map(x=>x.id===editing?event:x):[...stored.events,event])){resetEventForm();}}catch{setFormError('Enter valid UTC dates and times, with the end after the start.');}}
  let pair=null;
- try { const p=pairedOffsets(civilOffset(date)); pair={forward:formatNative(nativeDate(p.forward)),reverse:formatNative(nativeDate(p.reflection)),civil:civilDate(p.reflection)}; } catch {}
+ try { pair=nativePairForCivilDate(date); } catch {}
  const dayEvents=eventsOnCivilDate(stored.events,date),dayConflicts=conflictsOnCivilDate(stored.events,date);
  return <main><header className="brand"><h1>Infinite Horizon ∞</h1><p>Reflect · Live · Create</p></header><IndividualMedia/><p>Founding Edition · Melbourne civil dawn reference</p><p>Founding epoch: 26 December 2026 · Dawn to dawn</p><button type="button" onClick={()=>selectDate(foundingToday())}>Current native day</button><LocalBriefing events={stored.events} ready={ready&&!busy&&!stored.error} selectedDate={pair?date:null}/>
  <label>External civil date <input type="date" value={date} onChange={e=>selectDate(e.target.value)}/></label>
- <section aria-live="polite">{pair?<><article><h2>Progression →</h2><p>{pair.forward}</p></article><article><h2>← Reflection</h2><p>{pair.reverse} · {pair.civil}</p></article></>:<p>Choose a supported civil date.</p>}</section>
+ <section aria-live="polite">{pair?<><article><h2>Progression →</h2><p>{pair.forward}</p></article><article><h2>← Reflection</h2><p>{pair.reverse} · {pair.civil??'Reflected civil date is outside the supported range.'}</p></article></>:<p>Choose a supported civil date.</p>}</section>
  {pair&&<NativeGrid offset={civilOffset(date)} onSelect={n=>selectDate(civilDate(n))}/>}
  {!ready&&!stored.error&&<p role="status">Opening local database…</p>}
  {stored.error&&<p role="alert">{stored.error}</p>}
@@ -74,5 +75,5 @@ export default function App(){
  <AppointmentImportPreview events={stored.events} disabled={!ready||busy||!!stored.error||!canAppendOccurrences(editing,title,timed)} commit={commitImport}/>
  <Button onPress={()=>setShowSchedule(v=>!v)}>{showSchedule?'Hide':'Show'} civil schedule</Button>
  {showSchedule&&<FullCalendar plugins={[dayGridPlugin,timeGridPlugin]} timeZone="UTC" initialView="dayGridMonth" initialDate={pair?date:undefined} key={date} headerToolbar={{left:'prev,next today',center:'title',right:'dayGridMonth,timeGridWeek'}} events={stored.events}/>}
- <p>364-day native year · civil holiday overlays planned · no AI required.</p><FounderCovenant/></main>;
+ <p>364-day native year · civil holiday overlays planned · no AI required.</p><FounderCovenant/><Feedback/></main>;
 }

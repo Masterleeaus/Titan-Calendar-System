@@ -42,3 +42,13 @@ export function cyclePhase(n,length,origin=0) {
  const l=BigInt(length), delta=BigInt(n)-BigInt(origin);
  return Number((delta%l+l)%l);
 }
+
+// Keep valid native coordinates usable when only the reflected civil label exceeds the adapter.
+export function nativePairForCivilDate(date) {
+ const p=pairedOffsets(civilOffset(date));
+ let civil=null;
+ try { civil=civilDate(p.reflection); } catch (error) {
+  if (!(error instanceof RangeError)) throw error;
+ }
+ return {forward:formatNative(nativeDate(p.forward)),reverse:formatNative(nativeDate(p.reflection)),civil};
+}
