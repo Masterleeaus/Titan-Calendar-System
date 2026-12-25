@@ -58,3 +58,10 @@ test('unknown private day and journey fields are retained, never silently overwr
  p.get('personal-goal').value='Unrelated goal';p.submit('personal-goal-form');const saved=JSON.parse(p.storage.get(key));
  assert.deepEqual(saved.days,original.days);assert.deepEqual(saved.journey,original.journey);assert.equal(saved.goals.length,2);
 });
+
+test('saved media removal rejects stale, unfamiliar or duplicate rows and leaves other data intact',()=>{
+ const source=old.media[0],remove=p=>p.get('personal-media-list').children[0].children.at(-1).listeners.click();
+ const p=setup(old),latest={...old,media:[{...source,title:'Changed elsewhere'}]};p.storage.set(key,JSON.stringify(latest));remove(p);assert.deepEqual(JSON.parse(p.storage.get(key)),latest);assert.match(p.get('personal-status').textContent,/changed in another tab/);
+ for(const media of [[{...source,future:{provenance:'retain'}}],[source,source]]){const q=setup({...old,media}),before=q.storage.get(key);remove(q);assert.equal(q.storage.get(key),before);}
+ const r=setup(old);remove(r);assert.deepEqual(JSON.parse(r.storage.get(key)),{...old,media:[]});
+});
