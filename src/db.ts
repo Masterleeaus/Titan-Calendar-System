@@ -1,6 +1,6 @@
 import Dexie, {type Table} from 'dexie';
 import {decodeEvents,encodeEvents} from './event-store.mjs';
-export type LocalEvent={id:string;title:string;start:string;allDay:boolean};
+export type LocalEvent={id:string;title:string;start:string;allDay:boolean;end?:string};
 class HorizonDatabase extends Dexie {
  events!:Table<LocalEvent,string>;
  metadata!:Table<{key:string;value:string},string>;
