@@ -24,14 +24,15 @@ export default function App(){
  const [startTime,setStartTime]=useState('09:00');
  const [endTime,setEndTime]=useState('10:00');
  const [formError,setFormError]=useState('');
+ function selectDate(next:string){if(next!==date&&editing){setEditing(null);setTitle('');setFormError('');setTimed(false);}setDate(next);}
  async function save(events:LocalEvent[]){if(!ready||saving.current||stored.error)return false;saving.current=true;setBusy(true);try{const updated=await saveEventChanges(stored.events,events);setStored({events:updated,error:''});return true;}catch{setStored(v=>({...v,error:'Could not save events. Reload to recover or resolve concurrent changes.'}));return false;}finally{saving.current=false;setBusy(false);}}
  async function addEvent(){try{setFormError('');const event=validateEvent({id:editing??crypto.randomUUID(),title,start:timed?date+'T'+startTime+':00.000Z':date,allDay:!timed,end:timed?date+'T'+endTime+':00.000Z':undefined});if(timedConflicts(event,stored.events).length){setFormError('Appointment overlaps another timed event. Choose a different time.');return;}if(await save(editing?stored.events.map(x=>x.id===editing?event:x):[...stored.events,event])){setTitle('');setEditing(null);}}catch{setFormError('Enter a valid date and an end time after the start time.');}}
  let pair=null;
  try { const p=pairedOffsets(civilOffset(date)); pair={forward:formatNative(nativeDate(p.forward)),reverse:formatNative(nativeDate(p.reflection)),civil:civilDate(p.reflection)}; } catch {}
- return <main><header className="brand"><h1>Infinite Horizon ∞</h1><p>Reflect · Live · Create</p></header><p>Founding Edition · Melbourne civil dawn reference</p><p>Founding epoch: 26 December 2026 · Dawn to dawn</p><button type="button" onClick={()=>setDate(foundingToday())}>Current native day</button>
- <label>External civil date <input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>
+ return <main><header className="brand"><h1>Infinite Horizon ∞</h1><p>Reflect · Live · Create</p></header><p>Founding Edition · Melbourne civil dawn reference</p><p>Founding epoch: 26 December 2026 · Dawn to dawn</p><button type="button" onClick={()=>selectDate(foundingToday())}>Current native day</button>
+ <label>External civil date <input type="date" value={date} onChange={e=>selectDate(e.target.value)}/></label>
  <section aria-live="polite">{pair?<><article><h2>Progression →</h2><p>{pair.forward}</p></article><article><h2>← Reflection</h2><p>{pair.reverse} · {pair.civil}</p></article></>:<p>Choose a supported civil date.</p>}</section>
- {pair&&<NativeGrid key={date} offset={civilOffset(date)} onSelect={n=>setDate(civilDate(n))}/>}
+ {pair&&<NativeGrid key={date} offset={civilOffset(date)} onSelect={n=>selectDate(civilDate(n))}/>}
  {!ready&&!stored.error&&<p role="status">Opening local database…</p>}
  {stored.error&&<p role="alert">{stored.error}</p>}
  <form onSubmit={e=>{e.preventDefault();addEvent();}}><label>Event title <input value={title} onChange={e=>setTitle(e.target.value)} required maxLength={200}/></label> <label><input type="checkbox" checked={timed} onChange={e=>setTimed(e.target.checked)}/>Timed appointment (UTC)</label>{timed&&<><label>Start UTC<input type="time" required value={startTime} onChange={e=>setStartTime(e.target.value)}/></label><label>End UTC<input type="time" required value={endTime} onChange={e=>setEndTime(e.target.value)}/></label></>}{formError&&<p role="alert">{formError}</p>} <button disabled={!ready||busy||!pair||!title.trim()||!!stored.error}>{editing?'Save event':'Add event'}</button>{editing&&<button type="button" onClick={()=>{setEditing(null);setTitle('')}}>Cancel</button>}</form>
