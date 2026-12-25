@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {loadReview,saveReview} from '../src/daily-review.mjs';
+test('daily reviews persist independently',()=>{const m=new Map();const s={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};const r=loadReview(s,'2026-12-26');r.intention='Plan';saveReview(s,r);assert.equal(loadReview(s,r.date).intention,'Plan');assert.equal(loadReview(s,'2026-12-27').intention,'');assert.throws(()=>saveReview(s,{...r,commitments:Array(4).fill({text:'x',done:false})}));});
