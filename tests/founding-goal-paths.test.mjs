@@ -13,7 +13,9 @@ function setup(initial,existingStorage,confirmDiscard=true){
  const storage=existingStorage??new Map(initial===undefined?[]:[[key,JSON.stringify(initial)]]);
  const localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)};
  const document={getElementById:get,createElement:element,createTextNode:s=>s};
- vm.runInNewContext(script,{document,localStorage,Date,URL,confirm:()=>confirmDiscard});
+ const windowListeners=new Map();
+ const window={addEventListener(name,fn){windowListeners.set(name,fn)},removeEventListener(name,fn){if(windowListeners.get(name)===fn)windowListeners.delete(name)}};
+ vm.runInNewContext(script,{document,localStorage,Date,URL,window,confirm:()=>confirmDiscard});
  const submit=(id)=>get(id).listeners.submit({preventDefault(){}});
  const select=date=>{get('personal-day').value=date;get('personal-day').listeners.change()};
  return {get,storage,submit,select,focused:()=>focused};

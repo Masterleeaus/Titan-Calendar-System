@@ -81,3 +81,24 @@ test('standalone solar boundary matches app during Gregorian leap years',()=>{
  const dawn=vm.runInNewContext('const DAY=86400000,RAD=Math.PI/180,lat=-37.8136,lon=144.9631;'+source+';dawn',{Date,Math});
  for(const date of ['2028-02-29','2028-06-30','2028-12-31','2027-06-30'])assert.equal(+dawn(date),+civilDawn(date,-37.8136,144.9631),date);
 });
+
+test('standalone daily draft blocks leaving until saved',()=>{
+ const source=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)][1][1],listeners=new Map(),map=new Map();
+ let raw=null,fail=false;
+ const el=()=>({value:'',children:[],listeners:{},setAttribute(){},replaceChildren(){this.children=[]},append(...x){this.children.push(...x)},addEventListener(k,f){this.listeners[k]=f;}}),
+ document={getElementById(id){if(!map.has(id))map.set(id,el());return map.get(id)},createElement:el,createTextNode:String},
+ window={addEventListener(k,f){listeners.set(k,f)},removeEventListener(k,f){if(listeners.get(k)===f)listeners.delete(k)}};
+ document.getElementById('explore-date').value='2026-12-26';
+ vm.runInNewContext(source,{document,localStorage:{getItem(){return raw},setItem(k,v){if(fail)throw Error('quota exceeded');raw=v}},URL,confirm:()=>false,window});
+ assert.equal(listeners.has('beforeunload'),false);
+ document.getElementById('personal-intention').value='work';
+ document.getElementById('personal-intention').listeners.input();
+ let prevented=false;
+ listeners.get('beforeunload')?.({preventDefault(){prevented=true;}});
+ assert.equal(prevented,true);
+ fail=true;document.getElementById('personal-form').listeners.submit({preventDefault(){}});
+ assert.equal(listeners.has('beforeunload'),true);assert.equal(raw,null);fail=false;
+ document.getElementById('personal-form').listeners.submit({preventDefault(){}});
+ assert.equal(listeners.has('beforeunload'),false);
+ assert.equal(JSON.parse(raw).days['2026-12-26'].intention,'work');
+});
