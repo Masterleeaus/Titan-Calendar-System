@@ -1,5 +1,7 @@
 import {defineConfig} from 'vite';
 import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
 export default defineConfig({
  plugins:[{
   name:'horizon-offline-shell',
@@ -8,7 +10,9 @@ export default defineConfig({
    const paths=['/','/index.html','/manifest.webmanifest','/horizon.svg',...Object.keys(bundle).filter(x=>!x.endsWith('.map')).map(x=>'/'+x)];
    const hash=createHash('sha256');
    for(const [name,item] of Object.entries(bundle).sort(([a],[b])=>a.localeCompare(b)))hash.update(name).update(item.type==='chunk'?item.code:item.source);
-   const cache='horizon-shell-'+hash.digest('hex').slice(0,20);
+   const publicHash=createHash('sha256');
+   for(const name of ['manifest.webmanifest','horizon.svg'])publicHash.update(name).update(readFileSync(resolve('public',name)));
+   const cache='horizon-shell-'+hash.digest('hex').slice(0,20)+'-'+publicHash.digest('hex').slice(0,20);
    this.emitFile({type:'asset',fileName:'sw.js',source:`
 const CACHE=${JSON.stringify(cache)};
 const SHELL=${JSON.stringify([...new Set(paths)])};

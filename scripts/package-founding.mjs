@@ -16,6 +16,17 @@ for(const name of files){
  assert.ok(lstatSync(path).isFile(),'Artwork must be a regular file: '+name);
  const bytes=readFileSync(path);
  assert.ok(bytes.length>=12&&bytes.toString('ascii',0,4)==='RIFF'&&bytes.toString('ascii',8,12)==='WEBP','Invalid WebP: '+name);
+ assert.ok(bytes.length>=20&&bytes.readUInt32LE(4)+8===bytes.length,'Invalid WebP RIFF length: '+name);
+ let offset=12,image=false;
+ while(offset<bytes.length){
+  assert.ok(offset+8<=bytes.length,'Truncated WebP chunk header: '+name);
+  const kind=bytes.toString('ascii',offset,offset+4),size=bytes.readUInt32LE(offset+4);
+  const end=offset+8+size+(size%2);
+  assert.ok(end<=bytes.length,'Truncated WebP chunk: '+name);
+  if(['VP8 ','VP8L','ANMF'].includes(kind)&&size>0)image=true;
+  offset=end;
+ }
+ assert.ok(offset===bytes.length&&image,'Missing WebP image payload: '+name);
 }
 mkdirSync(output);
 mkdirSync(join(output,'horizon-art'));
