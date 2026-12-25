@@ -4,7 +4,8 @@ import {decisionRecord,outcomeRecord,lessonRecord} from './reflection-records.mj
 import {validateReview,emptyReview} from './daily-review.mjs';
 import {validateGoals,validateGoal,validateStoredGoal,effectiveJourney,goalSnapshot} from './goals.mjs';
 import Dexie, {type Table} from 'dexie';
-import {decodeEvents,encodeEvents,timedConflicts} from './event-store.mjs';
+import {decodeEvents} from './event-store.mjs';
+import {persistEventChanges} from './event-persistence.mjs';
 export type LocalEvent={id:string;title:string;start:string;allDay:boolean;end?:string};
 export type Journey={id:string;name:string;startDate:string;purpose:string;reviewEvery:number;status:'active'|'archived'};
 export type Goal={id:string;title:string;status:'active'|'completed'|'paused';parentId:string|null;journeyId?:string|null};
@@ -34,29 +35,7 @@ export async function loadEvents():Promise<LocalEvent[]>{
   return db.events.toArray();
  });
 }
-export async function saveEventChanges(before:LocalEvent[],after:LocalEvent[]):Promise<LocalEvent[]>{
- const valid:LocalEvent[]=decodeEvents(encodeEvents(after));
- return db.transaction('rw',db.events,async()=>{
-  const previous=new Map(before.map(e=>[e.id,e]));
-  const next=new Map(valid.map(e=>[e.id,e]));
-  for(const [id,old] of previous){
-   const replacement=next.get(id);
-   if(replacement&&JSON.stringify(old)===JSON.stringify(replacement))continue;
-   const current=await db.events.get(id);
-   if(!current||JSON.stringify(current)!==JSON.stringify(old))throw new Error('Concurrent event change; reload');
-   if(replacement)await db.events.put(replacement);else await db.events.delete(id);
-  }
-  for(const event of valid)if(!previous.has(event.id))await db.events.add(event);
-  const committed=await db.events.toArray();
-  for(const event of valid){
-   const old=previous.get(event.id);
-   if(old&&JSON.stringify(old)===JSON.stringify(event))continue;
-   if(timedConflicts(event,committed).length)throw new Error('Concurrent appointment overlap; reload');
-  }
-  return committed;
- });
-}
-
+export async function saveEventChanges(before:LocalEvent[],after:LocalEvent[]):Promise<LocalEvent[]>{return persistEventChanges(db,before,after);}
 export async function loadGoals():Promise<Goal[]>{return validateGoals((await db.goals.toArray()).map(validateStoredGoal)) as Goal[];}
 export async function putGoal(goal:Goal,before:Goal|null,expectedJourneyId:string|null,expectedGoals:Goal[]):Promise<Goal[]>{
  return db.transaction('rw',db.goals,db.journeys,async()=>{
