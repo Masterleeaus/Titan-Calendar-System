@@ -49,7 +49,7 @@ export default function App(){
  <ul>{stored.events.filter(e=>e.start.slice(0,10)===date).map(e=><li key={e.id}>{e.title}{!e.allDay&&` · ${e.start.slice(11,16)}–${e.end?.slice(0,10)!==e.start.slice(0,10)?e.end?.slice(0,10)+' ':''}${e.end?.slice(11,16)} UTC`} <button type="button" disabled={!ready||busy||!!stored.error} onClick={()=>{if(editing===e.id)return;if((editing||title.trim()||timed)&&!window.confirm(editing?'Discard current appointment edits?':'Discard unsaved new appointment?'))return;setEditing(e.id);setEditDate(e.start.slice(0,10));setFormError('');setTitle(e.title);setTimed(!e.allDay);if(!e.allDay){setStartTime(e.start.slice(11,16));setEndTime(e.end?.slice(11,16)??'10:00')}}}>Edit</button> <button type="button" disabled={!ready||busy||!!stored.error} onClick={async()=>{if(await save(stored.events.filter(x=>x.id!==e.id))&&editing===e.id)resetEventForm();}}>Remove</button></li>)}</ul>
  {pair&&<Today key={date} date={date} events={stored.events} navigationGuard={reviewNavigationGuard}/>}
  {pair&&<LessonReview key={date} date={date}/>}
- {pair&&<DecisionJournal date={date}/>}
+ <DecisionJournal date={pair?date:foundingToday()}/>
  <PersonalJourneys date={pair?date:null}/>
  <Goals/>
  <LegacyStorageAudit/>

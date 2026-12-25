@@ -18,3 +18,15 @@ export function addReadingLink(items,input){
  if(current.some(x=>x.url===link.url))throw new RangeError('Link already saved');
  return readingQueue([link,...current]);
 }
+
+export function storedReadingQueue(input){
+ const queue=readingQueue(input),fields=['title','topic','url','source'];
+ if(input.some((record,i)=>Object.keys(record).length!==fields.length||fields.some(k=>!Object.hasOwn(record,k)||record[k]!==queue[i][k])))throw new RangeError('Unsupported stored reading link');
+ return queue;
+}
+export function removeReadingLink(items,before){
+ const current=storedReadingQueue(items),[expected]=storedReadingQueue([before]);
+ const found=current.find(item=>item.url===expected.url);
+ if(!found||JSON.stringify(found)!==JSON.stringify(expected))throw new Error('Reading link changed; reload');
+ return current.filter(item=>item.url!==expected.url);
+}
