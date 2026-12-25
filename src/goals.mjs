@@ -19,3 +19,17 @@ export function effectiveJourney(goals,id){
 export function goalSnapshot(goals){return JSON.stringify(validateGoals(goals.map(validateStoredGoal)).sort((a,b)=>a.id.localeCompare(b.id)));}
 export function validateGoals(records){if(!Array.isArray(records))throw new RangeError('Invalid goals');const goals=records.map(validateGoal),map=new Map(goals.map(g=>[g.id,g]));if(map.size!==goals.length)throw new RangeError('Duplicate goal');for(const g of goals){const seen=new Set([g.id]);let p=g.parentId;while(p!==null){if(seen.has(p)||!map.has(p))throw new RangeError('Invalid hierarchy');seen.add(p);p=map.get(p).parentId;}}return goals;}
 export function progress(goals,id){const children=validateGoals(goals).filter(g=>g.parentId===id);return {total:children.length,completed:children.filter(g=>g.status==='completed').length};}
+
+/** Current saved status only; never infer a milestone's completion from its parent. */
+export function journeyProgress(records){
+ const goals=validateGoals(records.map(validateStoredGoal)),byId=new Map(goals.map(g=>[g.id,g])),result=new Map();
+ const zero=()=>({total:0,active:0,paused:0,completed:0});
+ for(const g of goals){
+  let root=g;while(root.parentId!==null)root=byId.get(root.parentId);
+  if(!root.journeyId)continue;
+  if(!result.has(root.journeyId))result.set(root.journeyId,{roots:zero(),milestones:zero()});
+  const count=result.get(root.journeyId)[g.parentId===null?'roots':'milestones'];
+  count.total++;count[g.status]++;
+ }
+ return result;
+}

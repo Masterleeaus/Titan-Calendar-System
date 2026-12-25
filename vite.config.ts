@@ -21,7 +21,7 @@ self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=
 self.addEventListener('fetch',event=>{
  const req=event.request,url=new URL(req.url);
  if(req.method!=='GET'||url.origin!==self.location.origin)return;
- if(req.mode==='navigate'&&url.pathname==='/'){
+ if(req.mode==='navigate'&&(url.pathname==='/'||url.pathname==='/index.html')){
   event.respondWith(caches.open(CACHE).then(c=>c.match('/index.html')).then(r=>r||fetch(req)));return;
  }
  if(SHELL.includes(url.pathname)&&!url.search)event.respondWith(caches.open(CACHE).then(c=>c.match(req)).then(r=>r||fetch(req)));

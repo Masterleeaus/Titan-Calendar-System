@@ -66,3 +66,16 @@ test('Longyearbyen without civil dawn uses its local civil date and reports fall
   assert.equal(result.fallback,true);
  }
 });
+
+test('date-line time zones choose the dawn belonging to their local civil date',()=>{
+ const cases=[['Pacific/Kiritimati',1.8721,-157.4278],['Pacific/Apia',-13.8333,-171.75],['Pacific/Chatham',-43.95,-176.55]];
+ for(const [zone,lat,lon] of cases){
+  const expected=civilDawn('2026-12-25',lat,lon);
+  const label=instant=>solarLabel(new Date(instant),zone,lat,lon);
+  const before=label(expected.getTime()-1), at=label(expected.getTime());
+  assert.equal(before.date,'2026-12-25',zone);
+  assert.equal(at.date,'2026-12-26',zone);
+  assert.equal(at.dawn.getTime(),expected.getTime(),zone);
+  assert.equal(at.fallback,false,zone);
+ }
+});

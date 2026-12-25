@@ -28,4 +28,22 @@ for(const match of html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)){
 const listeners=new Map();
 vm.runInNewContext(sw,{self:{addEventListener:(name,fn)=>listeners.set(name,fn)}});
 for(const name of ['install','activate','fetch'])assert.ok(listeners.has(name),'Missing worker handler: '+name);
+const origin='https://calendar.example.test',cached={kind:'cached-shell'};
+const offlineListeners=new Map(),matches=[];
+let fetches=0;
+vm.runInNewContext(sw,{URL,self:{location:{origin},addEventListener:(name,fn)=>offlineListeners.set(name,fn)},caches:{open:async()=>({match:async key=>{matches.push(key);return cached;}})},fetch:async()=>{fetches++;throw new Error('offline');}});
+async function simulateFetch(path,overrides={}){
+ let result;
+ const request={url:new URL(path,origin).href,method:'GET',mode:'navigate',...overrides};
+ offlineListeners.get('fetch')({request,respondWith:p=>result=p});
+ return result?await result:undefined;
+}
+assert.equal(await simulateFetch('/?view=1'),cached,'Root document navigations must work offline');
+assert.equal(await simulateFetch('/index.html?view=1'),cached,'Explicit index document navigations must work offline');
+assert.deepEqual(matches,['/index.html','/index.html'],'Query values must not become cache keys');
+assert.equal(await simulateFetch('/other?view=1'),undefined);
+assert.equal(await simulateFetch('https://other.example.test/index.html?view=1'),undefined);
+assert.equal(await simulateFetch('/index.html?view=1',{method:'POST'}),undefined);
+assert.equal(await simulateFetch('/index.html?view=1',{mode:'cors'}),undefined);
+assert.equal(fetches,0);
 console.log('Verified production shell, manifest, cached assets and worker handlers.');
