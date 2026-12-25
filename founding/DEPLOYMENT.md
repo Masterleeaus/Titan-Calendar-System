@@ -9,7 +9,7 @@ These commands assume a checkout of the already verified HTML-only symbolic rele
 test -d "$DEST" && test ! -e "$DEST/index.html" && cp -- founding/index.html "$DEST/index.html"
 ```
 
-Run `node --test tests/founding-preview.test.mjs` before deployment if Node is available. The test simulates the rendered DOM; it does not substitute for browser verification.
+Run `node --test test/founding-preview.test.mjs` before deployment if Node is available. The test simulates the rendered DOM; it does not substitute for browser verification.
 
 ## Visual edition handoff
 

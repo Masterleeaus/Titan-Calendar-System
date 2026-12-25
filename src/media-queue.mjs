@@ -30,3 +30,9 @@ export function removeReadingLink(items,before){
  if(!found||JSON.stringify(found)!==JSON.stringify(expected))throw new Error('Reading link changed; reload');
  return current.filter(item=>item.url!==expected.url);
 }
+
+export function decodeReadingQueueRecord(record){
+ if(record===undefined)return [];
+ if(!record||typeof record!=='object'||Array.isArray(record)||Object.keys(record).length!==2||!Object.hasOwn(record,'key')||!Object.hasOwn(record,'value')||record.key!=='individual-media-reading-queue-v1'||typeof record.value!=='string')throw new RangeError('Unsupported reading queue record');
+ return storedReadingQueue(JSON.parse(record.value));
+}
