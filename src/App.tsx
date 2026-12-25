@@ -1,3 +1,4 @@
+import LegacyStorageAudit from './LegacyStorageAudit';
 import PersonalJourneys from './PersonalJourneys';
 import DecisionJournal from './DecisionJournal';
 import IndividualMedia from './IndividualMedia';
@@ -51,6 +52,7 @@ export default function App(){
  {pair&&<DecisionJournal date={date}/>}
  <PersonalJourneys date={pair?date:null}/>
  <Goals/>
+ <LegacyStorageAudit/>
  <Button onPress={()=>setShowSchedule(v=>!v)}>{showSchedule?'Hide':'Show'} civil schedule</Button>
  {showSchedule&&<FullCalendar plugins={[dayGridPlugin,timeGridPlugin]} timeZone="UTC" initialView="dayGridMonth" initialDate={pair?date:undefined} key={date} headerToolbar={{left:'prev,next today',center:'title',right:'dayGridMonth,timeGridWeek'}} events={stored.events}/>}
  <p>364-day native year · civil holiday overlays planned · no AI required.</p></main>;

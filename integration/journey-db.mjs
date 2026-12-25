@@ -22,10 +22,17 @@ test('v4 upgrade preserves existing records and journey writes are isolated, dur
  };
  for(const [table,row] of Object.entries(seed))await legacy.table(table).add(row);
  legacy.close();
- const {db,loadJourneys,saveJourney}=await import('../src/db.ts');
+ const {db,loadJourneys,saveJourney,auditRetainedLegacy}=await import('../src/db.ts');
  try{
   assert.deepEqual(await loadJourneys(),[]);
   assert.equal(db.verno,5);
+  const legacyKeys=new Map([['ih.events.v1',JSON.stringify([seed.events])],['ih.review.v1.2026-12-26',JSON.stringify(seed.reviews)],['unrelated','retained']]);
+  const snapshot=[...legacyKeys];
+  const priorWindow=globalThis.window;
+  globalThis.window={localStorage:{get length(){return legacyKeys.size},key:i=>[...legacyKeys.keys()][i]??null,getItem:k=>{assert.notEqual(k,'unrelated');return legacyKeys.get(k)??null;}}};
+  try{assert.deepEqual(await auditRetainedLegacy(),{status:'observed',retained:2,matched:1,conflict:0,unsupported:0,unverified:1});assert.deepEqual([...legacyKeys],snapshot);}
+  finally{if(priorWindow===undefined)delete globalThis.window;else globalThis.window=priorWindow;}
+
   for(const [table,row] of Object.entries(seed))assert.deepEqual(await db.table(table).toArray(),[row]);
   const a={id:'a',name:'Learn',startDate:'2026-12-26',purpose:'Local',reviewEvery:7,status:'active'};
   const b={...a,id:'b',name:'Work',startDate:'2026-12-20',reviewEvery:3};
