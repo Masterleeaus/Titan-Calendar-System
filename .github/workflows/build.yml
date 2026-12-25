@@ -10,7 +10,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: if test -f package-lock.json; then npm ci; else npm install --no-audit --no-fund; fi
+      - run: npm ci --no-audit --no-fund
       - run: npm test
       - run: npm run build
       - run: node scripts/verify-dist.mjs
