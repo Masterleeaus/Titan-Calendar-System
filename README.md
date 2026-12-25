@@ -1,24 +1,17 @@
 # Titan Calendar System
 
-A convergent civil calendar beginning on Gregorian 2026-12-25, designated **01.01.01 (day.month.year)**.
-
-## Founding rules
-- No inherited holidays, festivals, religious or national observances, or historical commemorations are part of Titan Calendar.
-- Natural phenomena are observations, not prescribed celebrations.
-- The calendar is inclusive across beliefs, cultures and hemispheres.
-
-## Proposed baseline v0.1
-13 numbered months of 28 days, 52 seven-day weeks, one neutral intercalary day and a second when required for solar alignment. Month and weekday names remain undecided. Gregorian and other calendar dates are interoperability references with preserved provenance.
+Personal temporal operating system: scheduling, goals, reflection, accountability, human rhythms and evidence-first daily intelligence. Native chronology is a fixed 364-day year (13×28), with 2026-12-25 = 01.01.01 as reference only. Existing calendars remain interoperable; no inherited native observances. Core works offline without AI.
 
 ## Documentation
 - [Charter](docs/CHARTER.md)
-- [Calendar specification](docs/SPECIFICATION.md)
+- [Specification](docs/SPECIFICATION.md)
 - [Architecture](docs/ARCHITECTURE.md)
-- [Decision notes](docs/DECISIONS.md)
+- [Product architecture](docs/PRODUCT-ARCHITECTURE.md)
+- [World intelligence](docs/WORLD-INTELLIGENCE.md)
+- [Decisions](docs/DECISIONS.md)
 - [Roadmap](docs/ROADMAP.md)
 
-Status: foundational design; no production implementation yet. Proposed rules require validation before standard ratification.
-
+Status: implementation and release verification tracked in GitHub issues.
 
 ## Convergence principle
 Titan is a shared chronological framework for integration, not segregation or replacement. Existing calendars and traditions retain their validity in their own contexts. Differences should be mapped and integrated where meaningful, reinforcing shared understanding without forced uniformity. The native Titan calendar contains no inherited festivals or observances; optional external calendar views may represent them with clear provenance and user consent. Preserve source dates and semantics; never erase or overwrite external traditions. Astronomical cycles remain distinct observations rather than being forced into artificial agreement.
@@ -37,11 +30,11 @@ Select the dominant operational foundation not only for broad population suitabi
 
 
 ## Bidirectional chronology and reflection
-The calendar progresses forward while simultaneously exposing a reverse chronology for reflection and remembrance. Proposed mapping: for civil-day offset n from the conventional reference date 2026-12-25, forward date = epoch + n days and reflection date = epoch - n days; both coincide at origin. This is a reflective correspondence, not reversal of physical time. Preserve historical source dates and provenance; no automatic inherited festivals. Provide distinct forward and reflection views, optional personal notes and historical context. Reverse date notation, pre-epoch arithmetic, leap semantics and privacy remain open. This supersedes earlier draft exclusion of pre-epoch dates for reflection support.
+The calendar progresses forward while simultaneously exposing a reverse chronology for reflection and remembrance. Proposed mapping: for civil-day offset n from the conventional reference date 2026-12-25, forward date = reference + n days and reflection date = reference - n days; both coincide at origin. This is a reflective correspondence, not reversal of physical time. Preserve historical source dates and provenance; no automatic inherited festivals. Provide distinct forward and reflection views, optional personal notes and historical context. Signed notation and privacy remain subject to conformance. This supersedes earlier draft exclusion of pre-epoch dates for reflection support.
 
 
 ## Infinite dual-cycle chronology and phase reinforcement
-The calendar has no absolute beginning or end. 01.01.01 (2026-12-25 civil correspondence) is a conventional coordinate reference, not a creation epoch or chronological boundary. Support chronology indefinitely in both directions conceptually, with explicit implementation range limits. Forward progression and reverse reflection form two interacting recurring loops, symbolized by infinity. Recurring intersections and changing phase relationships are intended to reinforce remembrance and learning without imposing inherited observances. The prior fixed-epoch and pre-reference exclusion language is superseded by this principle; the reference correspondence remains unchanged. Mathematical caveat: 13 × 28 = 364 and 28 is divisible by 7, so regular months and weeks align exactly under the earlier proposal. Intercalary days, alternative cycle lengths or independent reflection cadences may produce phase shifts depending on their rules. Do not claim non-identical overlap until demonstrated. Specify and test cycle lengths, phase offsets, recurrence, leap behavior, notation and reference crossings; distinguish conceptual infinity from finite software limits and intended learning benefits from demonstrated effects.
+The calendar has no absolute beginning or end. 01.01.01 (2026-12-25 civil correspondence) is a conventional coordinate reference, not a creation epoch or chronological boundary. Support chronology indefinitely in both directions conceptually, with explicit implementation range limits. Forward progression and reverse reflection form two interacting recurring loops, symbolized by infinity. Recurring intersections and changing phase relationships are intended to reinforce remembrance and learning without imposing inherited observances. The prior fixed-epoch and pre-reference exclusion language is superseded by this principle; the reference correspondence remains unchanged. Mathematical caveat: 13 × 28 = 364 and 28 is divisible by 7, so regular months and weeks align exactly under the earlier proposal. Independent reflection cadences may produce phase shifts; native intercalary days are excluded. Do not claim non-identical overlap until demonstrated. Specify and test cycle lengths, phase offsets, recurrence, notation and reference crossings; distinguish conceptual infinity from finite software limits and intended learning benefits from demonstrated effects.
 
 
 ## Astronomical evidence gate — galactic vertical oscillation excluded
