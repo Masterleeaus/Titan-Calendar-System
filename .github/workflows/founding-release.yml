@@ -1,0 +1,23 @@
+name: Founding visual release
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - run: node scripts/verify-dist.mjs
+      - run: node scripts/package-founding.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: infinite-horizon-founding-release
+          path: dist-founding/
+          if-no-files-found: error
