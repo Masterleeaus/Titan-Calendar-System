@@ -6,8 +6,8 @@ const html=readFileSync(new URL('../founding/index.html',import.meta.url),'utf8'
 const script=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)][1][1];
 const key='ih.founding.planner.v1';
 function setup(initial,existingStorage,confirmDiscard=true){
- const elements=new Map();
- const element=()=>({textContent:'',value:'',style:{},children:[],listeners:{},addEventListener(k,fn){this.listeners[k]=fn},replaceChildren(){this.children=[]},append(...x){this.children.push(...x)},setAttribute(k,v){this[k]=v}});
+ const elements=new Map();let focused=null;
+ const element=()=>({textContent:'',value:'',style:{},children:[],listeners:{},addEventListener(k,fn){this.listeners[k]=fn},replaceChildren(){this.children=[]},append(...x){this.children.push(...x)},setAttribute(k,v){this[k]=v},focus(){focused=this}});
  const get=id=>{if(!elements.has(id))elements.set(id,element());return elements.get(id)};
  get('explore-date').value='2026-12-26';
  const storage=existingStorage??new Map(initial===undefined?[]:[[key,JSON.stringify(initial)]]);
@@ -16,7 +16,7 @@ function setup(initial,existingStorage,confirmDiscard=true){
  vm.runInNewContext(script,{document,localStorage,Date,URL,confirm:()=>confirmDiscard});
  const submit=(id)=>get(id).listeners.submit({preventDefault(){}});
  const select=date=>{get('personal-day').value=date;get('personal-day').listeners.change()};
- return {get,storage,submit,select};
+ return {get,storage,submit,select,focused:()=>focused};
 }
 const initial={days:{},goals:[{title:'Learn',done:false}],media:[]};
 function card(p){return p.get('personal-goals').children[0];}
@@ -46,4 +46,26 @@ test('invalid and stale milestone changes cannot overwrite saved goals',()=>{
  const other={...initial,goals:[{title:'Different goal',done:false}]};p.storage.set(key,JSON.stringify(other));
  add(p,'Do not attach to wrong goal');assert.deepEqual(JSON.parse(p.storage.get(key)),other);
  assert.match(p.get('personal-status').textContent,/changed in another tab/);
+});
+
+test('drafts survive goal edits and unrelated redraws, focus is restored',()=>{
+ const p=setup({...initial,goals:[{title:'Same',done:false},{title:'Same',done:false}]});
+ const cards=()=>p.get('personal-goals').children,entry=i=>cards()[i].children[5],input=i=>entry(i).children[0],check=i=>cards()[i].children[0].children[0];
+ input(0).value='Draft A';input(1).value='Draft B';check(1).checked=true;check(1).listeners.change();
+ assert.equal(input(0).value,'Draft A');assert.equal(input(1).value,'Draft B');assert.equal(p.focused(),check(1));
+ entry(1).children[1].listeners.click();assert.equal(input(0).value,'Draft A');assert.equal(input(1).value,'');assert.equal(p.focused(),input(1));
+ cards()[1].children[6].listeners.click();assert.equal(input(0).value,'Draft A');assert.equal(p.focused(),p.get('personal-goal'));
+ p.get('personal-goal').value='Third';p.submit('personal-goal-form');assert.equal(input(0).value,'Draft A');
+ const current=input(0);p.get('journey-start').value='2026-12-26';p.get('journey-cadence').value='7';p.submit('journey-form');assert.equal(input(0),current);
+});
+
+test('unrelated save after another tab replaces a goal keeps draft and refuses stale attachment',()=>{
+ const p=setup(initial);entry(p).children[0].value='Unsaved step';
+ p.storage.set(key,JSON.stringify({...initial,goals:[{title:'Replacement',done:false}]}));
+ p.get('journey-start').value='2026-12-26';p.get('journey-cadence').value='7';p.submit('journey-form');
+ assert.equal(entry(p).children[0].value,'Unsaved step');
+ assert.match(p.get('personal-status').textContent,/copy unsaved milestones/);
+ entry(p).children[1].listeners.click();
+ assert.equal(entry(p).children[0].value,'Unsaved step');
+ assert.deepEqual(JSON.parse(p.storage.get(key)).goals,[{title:'Replacement',done:false}]);
 });
