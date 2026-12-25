@@ -39,3 +39,20 @@ test('date explorer maps founding, future and reflected dates and rejects invali
  select('');
  assert.equal(page.get('explore-reverse').textContent,'—');
 });
+
+test('native month navigation preserves live date and crosses year boundaries',()=>{
+ const page=renderAt(+civilDawn('2026-12-26',-37.8136,144.9631));
+ assert.equal(page.get('month').textContent,'Month 1 · Year 1');
+ assert.match(page.get('month-range').textContent,/2026-12-26.*2027-01-22/);
+ page.get('month-next').click();
+ assert.equal(page.get('month').textContent,'Month 2 · Year 1');
+ assert.match(page.get('month-range').textContent,/2027-01-23.*2027-02-19/);
+ assert.equal(page.get('date').textContent,'01.01.01');
+ assert.equal(page.get('grid').children.filter(x=>x.className.includes('active')).length,0);
+ page.get('month-today').click();
+ assert.equal(page.get('grid').children.filter(x=>x.className.includes('active')).length,1);
+ page.get('month-prev').click();
+ assert.equal(page.get('month').textContent,'Month 13 · Year 0');
+ page.get('month-today').click();
+ assert.equal(page.get('month').textContent,'Month 1 · Year 1');
+});
