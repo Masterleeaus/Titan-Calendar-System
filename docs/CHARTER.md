@@ -1,0 +1,3 @@
+# Founding charter
+
+Fixed epoch: Gregorian civil date 2026-12-25 = Titan 01.01.01. No inherited events, holidays, festivals, sacred days or commemorations. No automatic import of legacy observances. Natural astronomical events may be displayed as factual observations only. No mandatory rituals. New traditions may emerge but are not part of the core standard by default. Preserve freedom of belief and hemisphere neutrality. External calendars remain valid for interoperability; this standard does not alter them.
