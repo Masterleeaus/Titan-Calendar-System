@@ -1,0 +1,24 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const html=readFileSync(new URL('../founding/index.html',import.meta.url),'utf8');
+const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+function renderAt(iso){
+ const elements=new Map();
+ const element=()=>({textContent:'',value:'2026-12-26',children:[],listeners:{},addEventListener(k,fn){this.listeners[k]=fn},replaceChildren(){this.children=[]},append(x){this.children.push(x)},setAttribute(k,v){this[k]=v}});
+ const document={getElementById(id){if(!elements.has(id))elements.set(id,element());return elements.get(id)},createElement:element};
+ class Clock extends Date {constructor(...args){super(...(args.length?args:[iso]))}}
+ vm.runInNewContext(script,{Date:Clock,Intl,document,setInterval(){}});
+ return elements;
+}
+test('founding preview does not announce day one before dawn',()=>{const e=renderAt('2026-12-25T16:00:00Z');assert.match(e.get('status').textContent,/Awaiting/);assert.equal(e.get('grid').children.length,28);assert.equal(e.get('grid').children.filter(x=>x['aria-current']).length,0)});
+test('day one after Melbourne dawn',()=>{const e=renderAt('2026-12-25T20:00:00Z');assert.equal(e.get('date').textContent,'01.01.01');assert.equal(e.get('grid').children[0]['aria-current'],'date')});
+test('second day after next dawn',()=>assert.equal(renderAt('2026-12-26T20:00:00Z').get('date').textContent,'02.01.01'));
+test('month rollover',()=>assert.equal(renderAt('2027-01-22T20:00:00Z').get('date').textContent,'01.02.01'));
+test('last native day of year one',()=>assert.equal(renderAt('2027-12-23T20:00:00Z').get('date').textContent,'28.13.01'));
+test('364-day year rollover',()=>assert.equal(renderAt('2027-12-24T20:00:00Z').get('date').textContent,'01.01.02'));
+test('founding dawn transition within two seconds of modelled boundary',()=>{assert.match(renderAt('2026-12-25T18:25:40Z').get('status').textContent,/Awaiting/);assert.equal(renderAt('2026-12-25T18:25:42Z').get('date').textContent,'01.01.01')});
+
+
+test('founding converter and month navigation remain functional',()=>{const e=renderAt('2026-12-25T20:00:00Z');assert.equal(e.get('explore-forward').textContent,'01.01.01');e.get('month-next').listeners.click();assert.match(e.get('month').textContent,/Month 2/);e.get('month-today').listeners.click();assert.match(e.get('month').textContent,/Month 1/)});
