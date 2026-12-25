@@ -12,9 +12,12 @@ Deploy `index.html` alone to a new, dedicated HTTPS document root. No build, dat
 Example from the dedicated document root only:
 
 ```sh
-curl -fL https://raw.githubusercontent.com/Masterleeaus/Titan-Calendar-System/57d5094b46eef1de212d6eafed6319483f21bd27/founding/index.html -o index.preview.html
+curl -fL https://raw.githubusercontent.com/Masterleeaus/Titan-Calendar-System/2ff01e1bba1c5af23bc50d3a33196f6837bac3a1/founding/index.html -o index.preview.html
 ```
 
 This example pins the reviewed commit with successful production and chronology CI runs. Inspect the download; only then rename to index.html after backing up any existing file. For later releases, replace the SHA with the exact reviewed commit. Record the deployed SHA and public URL in #75.
 
 Founding target: 26 December 2026 Melbourne civil dawn; publish ASAP, before 04:15 AEDT where possible. Dawn is approximate. This preview is not the complete application. Do not claim public availability until verified.
+
+## Verified functional release candidate
+Production build and chronology tests passed at 2ff01e1bba1c5af23bc50d3a33196f6837bac3a1. Download the `infinite-horizon-dist` artifact from https://github.com/Masterleeaus/Titan-Calendar-System/actions/runs/51813918052 . Deploy the compiled contents to a separate approved HTTPS origin (root-relative asset paths must not be assumed to support `/app/`). Keep the founding page independent. Verify both origins in a browser before linking them. Do not deploy source files or overwrite an unrelated document root.
