@@ -1,3 +1,4 @@
+import {fromNativeOffset,toNativeOffset,reflectOffset} from './native-chronology.mjs';
 // Reference coordinate, not an absolute epoch.
 const DAY = 86400000;
 const REF = Date.UTC(2026,11,25);
@@ -9,7 +10,7 @@ export function civilOffset(iso) {
 }
 export function pairedOffsets(n) {
  if (!Number.isSafeInteger(n)) throw new RangeError('Invalid offset');
- return {forward:n,reflection:n===0?0:-n};
+ return {forward:n,reflection:Number(reflectOffset(BigInt(n)))};
 }
 export function civilDate(n) {
  if (!Number.isSafeInteger(n)) throw new RangeError('Invalid offset');
@@ -25,12 +26,12 @@ export const DAYS_PER_YEAR=364;
 export const DAYS_PER_MONTH=28;
 export function nativeDate(n) {
  if (!Number.isSafeInteger(n)) throw new RangeError('Invalid offset');
- const rem=((n%364)+364)%364;
- return {year:Math.floor(n/364)+1,month:Math.floor(rem/28)+1,day:rem%28+1};
+ const d=fromNativeOffset(BigInt(n));
+ return {...d,year:Number(d.year)};
 }
 export function nativeOffset({year,month,day}) {
  if (![year,month,day].every(Number.isSafeInteger)||month<1||month>13||day<1||day>28) throw new RangeError('Invalid native date');
- const n=(BigInt(year)-1n)*364n+BigInt(month-1)*28n+BigInt(day-1);
+ const n=toNativeOffset({year:BigInt(year),month,day});
  if(n>BigInt(Number.MAX_SAFE_INTEGER)||n<BigInt(Number.MIN_SAFE_INTEGER)) throw new RangeError('Outside native range');
  return Number(n);
 }
