@@ -1,14 +1,15 @@
 import {toOffset,fromOffset,mirror} from './coordinates.mjs';
+import {fromNativeOffset as canonicalDate,toNativeOffset as canonicalOffset} from './native-chronology.mjs';
 export const DAYS_PER_YEAR=364, DAYS_PER_MONTH=28;
 const min=toOffset('0000-01-01'),max=toOffset('9999-12-31');
 function check(n){if(!Number.isSafeInteger(n)||n<min||n>max)throw new RangeError('Unsupported day offset');return n;}
 export function fromNativeOffset(n){
- check(n); const y=Math.floor(n/364), d=n-y*364;
- return {year:y>=0?y+1:y,month:Math.floor(d/28)+1,day:d%28+1,weekday:d%7+1};
+ check(n); const d=canonicalDate(BigInt(n)); const y=Number(d.year);
+ return {...d,year:y<=0?y-1:y,weekday:((n%7)+7)%7+1};
 }
 export function toNativeOffset({year,month,day}){
  if(!Number.isSafeInteger(year)||year===0||!Number.isInteger(month)||month<1||month>13||!Number.isInteger(day)||day<1||day>28)throw new RangeError('Invalid Titan date');
- return check((year>0?year-1:year)*364+(month-1)*28+day-1);
+ return check(Number(canonicalOffset({year:BigInt(year<0?year+1:year),month,day})));
 }
 export const fromGregorian=iso=>fromNativeOffset(toOffset(iso));
 export const toGregorian=date=>fromOffset(toNativeOffset(date));
