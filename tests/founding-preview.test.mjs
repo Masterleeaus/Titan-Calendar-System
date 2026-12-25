@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const html=readFileSync(new URL('../founding/index.html',import.meta.url),'utf8');
-const script=html.match(/<script>([\\s\\S]*?)<\\/script>/)[1];
+const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 function renderAt(iso){
  const elements=new Map();
  const element=()=>({textContent:'',children:[],replaceChildren(){this.children=[]},append(x){this.children.push(x)},setAttribute(k,v){this[k]=v}});
