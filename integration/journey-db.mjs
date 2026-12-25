@@ -22,7 +22,7 @@ test('v4 upgrade preserves existing records and journey writes are isolated, dur
  };
  for(const [table,row] of Object.entries(seed))await legacy.table(table).add(row);
  legacy.close();
- const {db,loadJourneys,saveJourney,auditRetainedLegacy}=await import('../src/db.ts');
+ const {db,loadJourneys,saveJourney,auditRetainedLegacy,loadGoals,putGoal}=await import('../src/db.ts');
  try{
   assert.deepEqual(await loadJourneys(),[]);
   assert.equal(db.verno,5);
@@ -57,5 +57,29 @@ test('v4 upgrade preserves existing records and journey writes are isolated, dur
   assert.equal(journeyPosition(archived,'2026-12-25').nextReview,null);
   assert.deepEqual(rows.find(r=>r.id==='b'),b);
   for(const [table,row] of Object.entries(seed))assert.deepEqual(await db.table(table).toArray(),[row]);
+
+  const {effectiveJourney}=await import('../src/goals.mjs');
+  let goals=await loadGoals();
+  assert.deepEqual(goals,[seed.goals]); // untouched v4 row has no journey field
+  const root={id:'root',title:'Journey goal',status:'active',parentId:null,journeyId:'b'};
+  const child={id:'child',title:'Milestone',status:'active',parentId:'root'};
+  goals=await putGoal(root,null,'b',goals);
+  goals=await putGoal(child,null,'b',goals);
+  assert.equal(effectiveJourney(goals,'child'),'b');
+  assert.deepEqual(goals.find(g=>g.id==='goal'),seed.goals);
+  await assert.rejects(putGoal({...child,journeyId:'b'},child,'b',goals));
+  await assert.rejects(putGoal({...root,id:'missing',journeyId:'missing'},null,'missing',goals));
+  const stale=goals;
+  goals=await putGoal({...child,title:'Changed milestone'},child,'b',goals);
+  await assert.rejects(putGoal({...root,title:'Stale title'},root,'b',stale),/hierarchy changed/i);
+  await assert.rejects(putGoal({...root,journeyId:'a'},root,'a',goals),/active journey/i); // already archived
+  await saveJourney(b,{...b,status:'archived'});
+  await assert.rejects(putGoal({...root,id:'new-archived'},null,'b',goals),/active journey/i);
+  goals=await putGoal({...root,status:'completed'},root,'b',goals); // retain archived association
+  assert.equal(effectiveJourney(goals,'child'),'b');
+  const currentRoot=goals.find(g=>g.id==='root');
+  goals=await putGoal({...currentRoot,journeyId:null},currentRoot,null,goals);
+  assert.equal(effectiveJourney(goals,'child'),null);
+  assert.deepEqual(goals.find(g=>g.id==='goal'),seed.goals);
  }finally{await db.delete();}
 });

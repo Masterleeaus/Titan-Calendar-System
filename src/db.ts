@@ -2,12 +2,12 @@ import {auditLegacyCopies} from './legacy-migration-audit.mjs';
 import {validateJourney,validateStoredJourney,planJourneyWrite} from './personal-journey.mjs';
 import {decisionRecord,outcomeRecord,lessonRecord} from './reflection-records.mjs';
 import {validateReview,emptyReview} from './daily-review.mjs';
-import {validateGoals} from './goals.mjs';
+import {validateGoals,validateGoal,validateStoredGoal,effectiveJourney,goalSnapshot} from './goals.mjs';
 import Dexie, {type Table} from 'dexie';
 import {decodeEvents,encodeEvents,timedConflicts} from './event-store.mjs';
 export type LocalEvent={id:string;title:string;start:string;allDay:boolean;end?:string};
 export type Journey={id:string;name:string;startDate:string;purpose:string;reviewEvery:number;status:'active'|'archived'};
-export type Goal={id:string;title:string;status:'active'|'completed'|'paused';parentId:string|null};
+export type Goal={id:string;title:string;status:'active'|'completed'|'paused';parentId:string|null;journeyId?:string|null};
 export type DailyReview={date:string;intention:string;commitments:{text:string;done:boolean}[];outcome:string;lesson:string;tomorrow:string};
 export type Decision={id:string;eventDay:number;recordedAt:string;reasoning:string;expectation:string;tags:string[];sensitive:boolean};
 export type Outcome={id:string;decisionId:string;observed:string;observedDay:number;recordedAt:string};
@@ -57,8 +57,24 @@ export async function saveEventChanges(before:LocalEvent[],after:LocalEvent[]):P
  });
 }
 
-export async function loadGoals():Promise<Goal[]>{return db.goals.toArray();}
-export async function putGoal(goal:Goal):Promise<Goal[]>{return db.transaction('rw',db.goals,async()=>{const all=await db.goals.toArray();const next=validateGoals([...all.filter(g=>g.id!==goal.id),goal]);await db.goals.put(next.find(g=>g.id===goal.id)! as Goal);return db.goals.toArray();});}
+export async function loadGoals():Promise<Goal[]>{return validateGoals((await db.goals.toArray()).map(validateStoredGoal)) as Goal[];}
+export async function putGoal(goal:Goal,before:Goal|null,expectedJourneyId:string|null,expectedGoals:Goal[]):Promise<Goal[]>{
+ return db.transaction('rw',db.goals,db.journeys,async()=>{
+  const all=validateGoals((await db.goals.toArray()).map(validateStoredGoal)) as Goal[];
+  if(goalSnapshot(all)!==goalSnapshot(expectedGoals))throw new Error('Goal hierarchy changed; refresh saved goals');
+  const old=all.find(g=>g.id===goal.id);
+  if(before===null?!!old:!old||before.id!==goal.id||JSON.stringify(validateStoredGoal(before))!==JSON.stringify(old))throw new Error('Concurrent goal change');
+  if(Object.keys(goal).some(k=>!['id','title','status','parentId','journeyId'].includes(k)))throw new RangeError('Unsupported goal input');
+  const target=validateGoal(goal) as Goal;
+  const next=validateGoals([...all.filter(g=>g.id!==goal.id),target]) as Goal[];
+  const effective=effectiveJourney(next,target.id);
+  if(effective!==expectedJourneyId)throw new Error('Journey hierarchy changed; refresh');
+  const prior=old?effectiveJourney(all,old.id):null;
+  if(effective!==null&&effective!==prior){const journey=await db.journeys.get(effective);if(!journey||validateStoredJourney(journey).status!=='active')throw new Error('Choose an active journey');}
+  if(before===null)await db.goals.add(target);else await db.goals.put(target);
+  return validateGoals((await db.goals.toArray()).map(validateStoredGoal)) as Goal[];
+ });
+}
 
 export async function loadDailyReview(date:string):Promise<DailyReview>{
  return db.transaction('rw',db.reviews,db.metadata,async()=>{
