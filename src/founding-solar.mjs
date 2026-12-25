@@ -20,8 +20,20 @@ export function civilLabel(now,zone){
  return p.year+'-'+p.month+'-'+p.day;
 }
 export function solarLabel(now,zone,latitude,longitude){
- const date=civilLabel(now,zone), dawn=civilDawn(date,latitude,longitude);
+ const date=civilLabel(now,zone);
+ const midnight=Date.parse(date+'T00:00:00Z');
+ const previous=new Date(midnight-86400000).toISOString().slice(0,10);
+ // Choose the calculated UTC-anchored dawn belonging to the local civil date.
+ let dawn=civilDawn(date,latitude,longitude);
+ if(!dawn||civilLabel(dawn,zone)!==date){
+  dawn=null;
+  const next=new Date(midnight+86400000).toISOString().slice(0,10);
+  for(const candidateDate of [previous,next]){
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(candidateDate))continue;
+   const candidate=civilDawn(candidateDate,latitude,longitude);
+   if(candidate&&civilLabel(candidate,zone)===date){dawn=candidate;break;}
+  }
+ }
  if(!dawn)return {date,dawn:null,fallback:true};
- const previous=new Date(Date.parse(date+'T00:00:00Z')-86400000).toISOString().slice(0,10);
  return {date:now<dawn?previous:date,dawn,fallback:false};
 }
