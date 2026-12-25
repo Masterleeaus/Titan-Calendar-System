@@ -1,3 +1,4 @@
+import Goals from './Goals';
 import Today from './Today';
 import {solarLabel} from './founding-solar.mjs';
 function foundingToday(){return solarLabel(new Date(),'Australia/Melbourne',-37.8136,144.9631).date;}
@@ -38,6 +39,7 @@ export default function App(){
  <form onSubmit={e=>{e.preventDefault();addEvent();}}><label>Event title <input value={title} onChange={e=>setTitle(e.target.value)} required maxLength={200}/></label> <label><input type="checkbox" checked={timed} onChange={e=>setTimed(e.target.checked)}/>Timed appointment (UTC)</label>{timed&&<><label>Start UTC<input type="time" required value={startTime} onChange={e=>setStartTime(e.target.value)}/></label><label>End UTC<input type="time" required value={endTime} onChange={e=>setEndTime(e.target.value)}/></label></>}{formError&&<p role="alert">{formError}</p>} <button disabled={!ready||busy||!pair||!title.trim()||!!stored.error}>{editing?'Save event':'Add event'}</button>{editing&&<button type="button" onClick={()=>{setEditing(null);setTitle('')}}>Cancel</button>}</form>
  <ul>{stored.events.filter(e=>e.start.slice(0,10)===date).map(e=><li key={e.id}>{e.title}{!e.allDay&&` · ${e.start.slice(11,16)}–${e.end?.slice(11,16)} UTC`} <button type="button" disabled={!ready||busy||!!stored.error} onClick={()=>{setEditing(e.id);setTitle(e.title);setTimed(!e.allDay);if(!e.allDay){setStartTime(e.start.slice(11,16));setEndTime(e.end?.slice(11,16)??'10:00')}}}>Edit</button> <button type="button" disabled={!ready||busy||!!stored.error} onClick={()=>save(stored.events.filter(x=>x.id!==e.id))}>Remove</button></li>)}</ul>
  {pair&&<Today key={date} date={date} events={stored.events}/>}
+ <Goals/>
  <Button onPress={()=>setShowSchedule(v=>!v)}>{showSchedule?'Hide':'Show'} civil schedule</Button>
  {showSchedule&&<FullCalendar plugins={[dayGridPlugin,timeGridPlugin]} timeZone="UTC" initialView="dayGridMonth" initialDate={pair?date:undefined} key={date} headerToolbar={{left:'prev,next today',center:'title',right:'dayGridMonth,timeGridWeek'}} events={stored.events}/>}
  <p>364-day native year · civil holiday overlays planned · no AI required.</p></main>;
