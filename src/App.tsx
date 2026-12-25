@@ -1,3 +1,4 @@
+import PersonalJourneys from './PersonalJourneys';
 import DecisionJournal from './DecisionJournal';
 import IndividualMedia from './IndividualMedia';
 import LessonReview from './LessonReview';
@@ -48,6 +49,7 @@ export default function App(){
  {pair&&<Today key={date} date={date} events={stored.events} navigationGuard={reviewNavigationGuard}/>}
  {pair&&<LessonReview key={date} date={date}/>}
  {pair&&<DecisionJournal date={date}/>}
+ <PersonalJourneys date={pair?date:null}/>
  <Goals/>
  <Button onPress={()=>setShowSchedule(v=>!v)}>{showSchedule?'Hide':'Show'} civil schedule</Button>
  {showSchedule&&<FullCalendar plugins={[dayGridPlugin,timeGridPlugin]} timeZone="UTC" initialView="dayGridMonth" initialDate={pair?date:undefined} key={date} headerToolbar={{left:'prev,next today',center:'title',right:'dayGridMonth,timeGridWeek'}} events={stored.events}/>}

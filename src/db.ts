@@ -1,15 +1,18 @@
+import {validateJourney,validateStoredJourney,planJourneyWrite} from './personal-journey.mjs';
 import {decisionRecord,outcomeRecord,lessonRecord} from './reflection-records.mjs';
 import {validateReview,emptyReview} from './daily-review.mjs';
 import {validateGoals} from './goals.mjs';
 import Dexie, {type Table} from 'dexie';
 import {decodeEvents,encodeEvents,timedConflicts} from './event-store.mjs';
 export type LocalEvent={id:string;title:string;start:string;allDay:boolean;end?:string};
+export type Journey={id:string;name:string;startDate:string;purpose:string;reviewEvery:number;status:'active'|'archived'};
 export type Goal={id:string;title:string;status:'active'|'completed'|'paused';parentId:string|null};
 export type DailyReview={date:string;intention:string;commitments:{text:string;done:boolean}[];outcome:string;lesson:string;tomorrow:string};
 export type Decision={id:string;eventDay:number;recordedAt:string;reasoning:string;expectation:string;tags:string[];sensitive:boolean};
 export type Outcome={id:string;decisionId:string;observed:string;observedDay:number;recordedAt:string};
 export type Lesson={id:string;decisionId:string;outcomeId:string;lesson:string;recordedAt:string;sensitive:boolean};
 class HorizonDatabase extends Dexie {
+ journeys!:Table<Journey,string>;
  decisions!:Table<Decision,string>;
  outcomes!:Table<Outcome,string>;
  lessons!:Table<Lesson,string>;
@@ -17,7 +20,7 @@ class HorizonDatabase extends Dexie {
  goals!:Table<Goal,string>;
  events!:Table<LocalEvent,string>;
  metadata!:Table<{key:string;value:string},string>;
- constructor(){super('infinite-horizon');this.version(1).stores({events:'id,start',metadata:'key'});this.version(2).stores({goals:'id,parentId,status'});this.version(3).stores({reviews:'date'});this.version(4).stores({decisions:'id,eventDay',outcomes:'id,decisionId',lessons:'id,decisionId,outcomeId'});}
+ constructor(){super('infinite-horizon');this.version(1).stores({events:'id,start',metadata:'key'});this.version(2).stores({goals:'id,parentId,status'});this.version(3).stores({reviews:'date'});this.version(4).stores({decisions:'id,eventDay',outcomes:'id,decisionId',lessons:'id,decisionId,outcomeId'});this.version(5).stores({journeys:'id,status,startDate'});}
 }
 export const db=new HorizonDatabase();
 export async function loadEvents():Promise<LocalEvent[]>{
@@ -84,3 +87,15 @@ export async function addOutcome(input:Outcome){return db.transaction('rw',db.de
 export async function addLesson(input:Omit<Lesson,'sensitive'>){return db.transaction('rw',db.decisions,db.outcomes,db.lessons,async()=>{const d=await db.decisions.get(input.decisionId),o=await db.outcomes.get(input.outcomeId);if(!d||!o)throw new Error('Source record missing');const r=lessonRecord(d,o,input);await db.lessons.add(r);return r as Lesson;});}
 export async function loadReflectionRecords(){return db.transaction('r',db.decisions,db.outcomes,db.lessons,async()=>({decisions:await db.decisions.toArray(),outcomes:await db.outcomes.toArray(),lessons:await db.lessons.toArray()}));}
 export async function deleteDecision(id:string){await db.transaction('rw',db.decisions,db.outcomes,db.lessons,async()=>{await db.lessons.where('decisionId').equals(id).delete();await db.outcomes.where('decisionId').equals(id).delete();await db.decisions.delete(id);});}
+
+export async function loadJourneys():Promise<Journey[]>{return (await db.journeys.toArray()).map(j=>validateStoredJourney(j) as Journey);}
+export async function saveJourney(before:Journey|null,after:Journey):Promise<Journey[]>{
+ if(Object.keys(after).some(k=>!['id','name','startDate','purpose','reviewEvery','status'].includes(k)))throw new RangeError('Unsupported journey input');
+ const valid=validateJourney(after) as Journey;
+ return db.transaction('rw',db.journeys,async()=>{
+  const current=await db.journeys.get(valid.id);
+  const next=planJourneyWrite(before,current,valid) as Journey;
+  if(before===null)await db.journeys.add(next);else await db.journeys.put(next);
+  return (await db.journeys.toArray()).map(j=>validateStoredJourney(j) as Journey);
+ });
+}

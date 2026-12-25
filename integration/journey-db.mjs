@@ -1,0 +1,54 @@
+import 'fake-indexeddb/auto';
+import Dexie from 'dexie';
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {journeyPosition} from '../src/personal-journey.mjs';
+
+test('v4 upgrade preserves existing records and journey writes are isolated, durable and concurrent-safe',async()=>{
+ const legacy=new Dexie('infinite-horizon');
+ legacy.version(1).stores({events:'id,start',metadata:'key'});
+ legacy.version(2).stores({goals:'id,parentId,status'});
+ legacy.version(3).stores({reviews:'date'});
+ legacy.version(4).stores({decisions:'id,eventDay',outcomes:'id,decisionId',lessons:'id,decisionId,outcomeId'});
+ await legacy.open();
+ const seed={
+  events:{id:'event',title:'Appointment',start:'2026-12-26',allDay:true},
+  metadata:{key:'legacy-events-v1',value:'imported'},
+  goals:{id:'goal',title:'Existing goal',status:'active',parentId:null},
+  reviews:{date:'2026-12-26',intention:'Existing',commitments:[],outcome:'',lesson:'',tomorrow:''},
+  decisions:{id:'decision',eventDay:0,recordedAt:'2026-12-26',reasoning:'why',expectation:'what',tags:[],sensitive:true},
+  outcomes:{id:'outcome',decisionId:'decision',observed:'yes',observedDay:0,recordedAt:'2026-12-26'},
+  lessons:{id:'lesson',decisionId:'decision',outcomeId:'outcome',lesson:'learned',recordedAt:'2026-12-26',sensitive:true}
+ };
+ for(const [table,row] of Object.entries(seed))await legacy.table(table).add(row);
+ legacy.close();
+ const {db,loadJourneys,saveJourney}=await import('../src/db.ts');
+ try{
+  assert.deepEqual(await loadJourneys(),[]);
+  assert.equal(db.verno,5);
+  for(const [table,row] of Object.entries(seed))assert.deepEqual(await db.table(table).toArray(),[row]);
+  const a={id:'a',name:'Learn',startDate:'2026-12-26',purpose:'Local',reviewEvery:7,status:'active'};
+  const b={...a,id:'b',name:'Work',startDate:'2026-12-20',reviewEvery:3};
+  await saveJourney(null,a);await saveJourney(null,b);
+  assert.equal(journeyPosition(a,'2026-12-26').day,1);
+  assert.equal(journeyPosition(b,'2026-12-26').day,7);
+  await assert.rejects(saveJourney(null,a),/already exists/);
+  const two=await Promise.allSettled([saveJourney(a,{...a,name:'First edit'}),saveJourney(a,{...a,name:'Second edit'})]);
+  assert.equal(two.filter(r=>r.status==='fulfilled').length,1);
+  assert.equal(two.filter(r=>r.status==='rejected').length,1);
+  let rows=await loadJourneys();
+  const prior=rows.find(r=>r.id==='a');
+  assert.ok(['First edit','Second edit'].includes(prior.name));
+  assert.deepEqual(rows.find(r=>r.id==='b'),b);
+  await assert.rejects(saveJourney(prior,{...prior,id:'b'}));
+  await assert.rejects(saveJourney(prior,{...prior,unknown:true}),/Unsupported/i);
+  const archived={...prior,status:'archived'};
+  await saveJourney(prior,archived);
+  db.close();await db.open();
+  rows=await loadJourneys();
+  assert.deepEqual(rows.find(r=>r.id==='a'),archived);
+  assert.equal(journeyPosition(archived,'2026-12-25').nextReview,null);
+  assert.deepEqual(rows.find(r=>r.id==='b'),b);
+  for(const [table,row] of Object.entries(seed))assert.deepEqual(await db.table(table).toArray(),[row]);
+ }finally{await db.delete();}
+});
