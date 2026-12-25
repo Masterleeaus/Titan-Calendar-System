@@ -1,8 +1,8 @@
 import {useEffect,useRef,useState} from 'react';
 import {emptyReview} from './daily-review.mjs';
 import {loadDailyReview,putDailyReview,type DailyReview} from './db';
-type Props={date:string;events:{id:string;title:string;start:string}[]};
-export default function Today({date,events}:Props){
+type Props={date:string;events:{id:string;title:string;start:string}[];onDirtyChange:(dirty:boolean)=>void};
+export default function Today({date,events,onDirtyChange}:Props){
  const [state,setState]=useState<{review:DailyReview;error:string}>({review:emptyReview(date),error:''});
  const [ready,setReady]=useState(false);
  const [busy,setBusy]=useState(false);
@@ -13,6 +13,7 @@ export default function Today({date,events}:Props){
  const [saved,setSaved]=useState(false);
  const r=state.review;
  const dirty=ready&&(JSON.stringify(r)!==JSON.stringify(baseline.current)||!!draft.trim());
+ useEffect(()=>{onDirtyChange(dirty||busy);return()=>onDirtyChange(false);},[dirty,busy,onDirtyChange]);
  useEffect(()=>{if(!dirty)return;const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue='';};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[dirty]);
  function update(next:typeof r){if(state.error)return;setSaved(false);setState({review:next,error:''});}
  return <section aria-label="Daily cockpit"><h2>Daily plan and reflection</h2><p>{date}</p>
