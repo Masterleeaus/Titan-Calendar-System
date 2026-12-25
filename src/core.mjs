@@ -18,3 +18,38 @@ export function civilDate(n) {
  return s.slice(0,10);
 }
 export const nativeObservances=Object.freeze([]);
+
+// Native years use astronomical numbering internally: year 1 starts at offset 0,
+// year 0 immediately precedes it. Display convention remains subject to ratification.
+export const DAYS_PER_YEAR=364;
+export const DAYS_PER_MONTH=28;
+export function nativeDate(n) {
+ if (!Number.isSafeInteger(n)) throw new RangeError('Invalid offset');
+ const rem=((n%364)+364)%364;
+ return {year:Math.floor(n/364)+1,month:Math.floor(rem/28)+1,day:rem%28+1};
+}
+export function nativeOffset({year,month,day}) {
+ if (![year,month,day].every(Number.isSafeInteger)||month<1||month>13||day<1||day>28) throw new RangeError('Invalid native date');
+ const n=(BigInt(year)-1n)*364n+BigInt(month-1)*28n+BigInt(day-1);
+ if(n>BigInt(Number.MAX_SAFE_INTEGER)||n<BigInt(Number.MIN_SAFE_INTEGER)) throw new RangeError('Outside native range');
+ return Number(n);
+}
+export function formatNative(date) {
+ nativeOffset(date);
+ const {year,month,day}=date;
+ const y=(year<0?'-':'')+String(Math.abs(year)).padStart(2,'0');
+ return [String(day).padStart(2,'0'),String(month).padStart(2,'0'),y].join('.');
+}
+export function parseNative(s) {
+ const m=/^(\d{2})\.(\d{2})\.(-?\d{2,})$/.exec(s);
+ if(!m) throw new RangeError('Expected DD.MM.YY');
+ const d={day:Number(m[1]),month:Number(m[2]),year:Number(m[3])};
+ nativeOffset(d);
+ if(formatNative(d)!==s) throw new RangeError('Noncanonical native date');
+ return d;
+}
+export function cyclePhase(n,length,origin=0) {
+ if(![n,length,origin].every(Number.isSafeInteger)||length<1) throw new RangeError('Invalid cycle');
+ const l=BigInt(length), delta=BigInt(n)-BigInt(origin);
+ return Number((delta%l+l)%l);
+}
