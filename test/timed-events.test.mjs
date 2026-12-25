@@ -29,3 +29,17 @@ test('new timed and explicit all-day conversion preserve existing validation',()
  assert.throws(()=>eventFromForm(form,undefined));
  assert.deepEqual(eventFromForm({...form,timed:false},overnight),{id:'night',title:'New title',start:'2026-12-26',allDay:true});
 });
+
+test('explicit new UTC end date supports overnight and multi-day appointments',()=>{
+ const next=eventFromForm({...form,endCivilDate:'2026-12-27'});
+ assert.deepEqual(next,{id:'night',title:'New title',allDay:false,start:'2026-12-26T23:30:00.000Z',end:'2026-12-27T00:30:00.000Z'});
+ assert.equal(eventFromForm({...form,endCivilDate:'2026-12-28'}).end,'2026-12-28T00:30:00.000Z');
+ assert.equal(timedConflicts(next,[{...a,start:'2026-12-27T00:00:00.000Z',end:'2026-12-27T01:00:00.000Z'}]).length,1);
+ for(const endCivilDate of ['',null,'2026-02-30','2026-12-25','2026-12-26'])assert.throws(()=>eventFromForm({...form,endCivilDate}));
+});
+test('explicit original end date preserves precision; edits change only intended endpoint',()=>{
+ assert.deepEqual(eventFromForm({...form,endCivilDate:'2026-12-27'},overnight),{...overnight,title:'New title'});
+ const changed=eventFromForm({...form,endCivilDate:'2026-12-28'},overnight);
+ assert.deepEqual(changed,{...overnight,title:'New title',end:'2026-12-28T00:30:00.000Z'});
+ assert.throws(()=>eventFromForm({...form,endCivilDate:'2026-12-26'},overnight));
+});
