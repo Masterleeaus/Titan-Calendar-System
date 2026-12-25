@@ -1,3 +1,6 @@
 # Decision and research notes
 
 Accepted by founder: epoch 2026-12-25; exclusion of all inherited festivals and events from the new calendar. Proposed: 13 x 28 structure, seven-day week, numbered months and weekdays, neutral intercalary days, December 25 civil anchor. Open: final leap rule, timezone boundary, pre-epoch representation, naming, astronomical reference frame, licensing, machine serialization. The Day of Renewal label is provisional and denotes no festival. Compare tropical-year drift, Gregorian anchor and astronomical anchoring before ratification. Do not conflate lunar and 28-day cycles.
+
+## Convergence principle
+Titan is a shared chronological framework for integration, not segregation or replacement. Existing calendars and traditions retain their validity in their own contexts. Differences should be mapped and integrated where meaningful, reinforcing shared understanding without forced uniformity. The native Titan calendar contains no inherited festivals or observances; optional external calendar views may represent them with clear provenance and user consent. Preserve source dates and semantics; never erase or overwrite external traditions. Astronomical cycles remain distinct observations rather than being forced into artificial agreement.
