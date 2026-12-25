@@ -1,0 +1,10 @@
+import {useEffect,useRef,useState} from 'react';
+import {loadGoals,putGoal,type Goal} from './db';
+import {progress} from './goals.mjs';
+export default function Goals(){
+ const [goals,setGoals]=useState<Goal[]>([]),[title,setTitle]=useState(''),[parent,setParent]=useState(''),[ready,setReady]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ const lock=useRef(false);
+ useEffect(()=>{let active=true;loadGoals().then(g=>{if(active){setGoals(g);setReady(true)}}).catch(()=>{if(active)setError('Could not load goals')});return()=>{active=false}},[]);
+ async function save(g:Goal){if(!ready||lock.current)return false;lock.current=true;setBusy(true);setError('');try{setGoals(await putGoal(g));return true}catch{setError('Could not save goal. Reload and retry.');return false}finally{lock.current=false;setBusy(false)}}
+ return <section aria-label="Goals and milestones"><h2>Goals and milestones</h2>{error&&<p role="alert">{error}</p>}<form onSubmit={async e=>{e.preventDefault();if(await save({id:crypto.randomUUID(),title,parentId:parent||null,status:'active'})){setTitle('');setParent('')}}}><label>Goal title<input required maxLength={200} value={title} onChange={e=>setTitle(e.target.value)}/></label><label>Parent goal<select value={parent} onChange={e=>setParent(e.target.value)}><option value="">Independent goal</option>{goals.map(g=><option key={g.id} value={g.id}>{g.title}</option>)}</select></label><button disabled={!ready||busy||!title.trim()}>Add goal</button></form><ul>{goals.map(g=>{const p=progress(goals,g.id);return <li key={g.id}><strong>{g.title}</strong>{g.parentId&&<span> · Milestone of {goals.find(x=>x.id===g.parentId)?.title}</span>}{p.total>0&&<p>{p.completed} of {p.total} milestones complete</p>}<label>Status<select disabled={busy} value={g.status} onChange={e=>save({...g,status:e.target.value as Goal['status']})}><option value="active">Active</option><option value="paused">Paused</option><option value="completed">Completed</option></select></label></li>})}</ul></section>;
+}
