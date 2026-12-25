@@ -20,14 +20,20 @@ test('PWA manifest and worker are packaged with icons and versioned local shell'
 test('founding worker installs full shell, supports offline navigation, and ignores external requests',async t=>{
  const {cwd,result}=run(t);assert.equal(result.status,0,result.stderr);
  const sw=readFileSync(join(cwd,'dist-founding','sw.js'),'utf8'),handlers=new Map(),origin='https://horizon.example.test';
- const cached={kind:'cached'},installed=[],removed=[];
- vm.runInNewContext(sw,{URL,self:{location:{href:origin+'/sw.js'},clients:{claim:async()=>{}},addEventListener:(name,fn)=>handlers.set(name,fn)},caches:{open:async()=>({addAll:async urls=>installed.push(...urls),match:async()=>cached}),keys:async()=>['infinite-horizon-founding-old','horizon-shell-other'],delete:async k=>removed.push(k)},fetch:async()=>{throw Error('offline');}});
+ const cached={kind:'cached'},network={kind:'network',ok:true},installed=[],removed=[];let online=false,cacheAvailable=true,fetches=0;
+ vm.runInNewContext(sw,{URL,self:{location:{href:origin+'/sw.js'},clients:{claim:async()=>{}},addEventListener:(name,fn)=>handlers.set(name,fn)},caches:{open:async()=>({addAll:async urls=>installed.push(...urls),match:async()=>cacheAvailable?cached:undefined}),keys:async()=>['infinite-horizon-founding-old','horizon-shell-other'],delete:async k=>removed.push(k)},fetch:async()=>{fetches++;if(online)return network;throw Error('offline');}});
  let promise;handlers.get('install')({waitUntil:p=>promise=p});await promise;
  assert.ok(installed.includes(origin+'/horizon-art/hero.webp'));assert.ok(installed.includes(origin+'/local-assistant.mjs'));
  handlers.get('activate')({waitUntil:p=>promise=p});await promise;assert.deepEqual(removed,['infinite-horizon-founding-old']);
  function request(url,method='GET',mode='navigate'){let p;handlers.get('fetch')({request:{url,method,mode},respondWith:r=>p=r});return p;}
  assert.equal(await request(origin+'/?view=1'),cached);
  assert.equal(await request(origin+'/horizon-art/hero.webp','GET','cors'),cached);
+ online=true;fetches=0;
+ assert.equal(await request(origin+'/'),cached);
+ assert.equal(await request(origin+'/index.html?view=1'),cached);
+ assert.equal(await request(origin+'/assistant-ui.mjs','GET','cors'),cached);
+ assert.equal(fetches,0);
+ cacheAvailable=false;assert.equal(await request(origin+'/'),network);
  assert.equal(request('https://external.example.test/model'),undefined);
  assert.equal(request(origin+'/','POST'),undefined);
 });

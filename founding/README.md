@@ -1,6 +1,6 @@
 # Founding Preview deployment
 
-For the previously verified HTML-only symbolic fallback, deploy `index.html` alone to a dedicated HTTPS document root at the pinned commit below. Current main needs the six local WebP files; use the complete visual package documented in [DEPLOYMENT.md](DEPLOYMENT.md). The full React application is independent.
+For the previously verified HTML-only symbolic fallback, deploy `index.html` alone to a dedicated HTTPS document root at the pinned commit below. Current main needs the complete PWA release including local artwork, manifest, icons, modules and generated service worker; use the complete visual package documented in [DEPLOYMENT.md](DEPLOYMENT.md). The full React application is independent.
 
 ## DirectAdmin handoff
 1. Create or select the owner-approved dedicated site/subdomain and enable its TLS certificate.
