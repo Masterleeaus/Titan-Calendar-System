@@ -22,3 +22,5 @@ test('founding dawn transition within two seconds of modelled boundary',()=>{ass
 
 
 test('founding converter and month navigation remain functional',()=>{const e=renderAt('2026-12-25T20:00:00Z');assert.equal(e.get('explore-forward').textContent,'01.01.01');e.get('month-next').listeners.click();assert.match(e.get('month').textContent,/Month 2/);e.get('month-today').listeners.click();assert.match(e.get('month').textContent,/Month 1/)});
+
+test('preview civil converter uses canonical signed year, no year zero',()=>{const e=renderAt('2026-12-25T20:00:00Z');e.get('explore-date').value='2026-12-25';e.get('explore-date').listeners.change();assert.equal(e.get('explore-forward').textContent,'28.13.-01');assert.equal(e.get('explore-reverse').textContent,'02.01.01');e.get('month-prev').listeners.click();assert.match(e.get('month').textContent,/Month 13 · Year -1/);});
