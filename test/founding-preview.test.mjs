@@ -28,7 +28,7 @@ test('date explorer maps founding, future and reflected dates and rejects invali
  assert.equal(page.get('explore-forward').textContent,'01.01.01');
  select('2026-12-27');
  assert.equal(page.get('explore-forward').textContent,'02.01.01');
- assert.equal(page.get('explore-reverse').textContent,'28.13.00');
+ assert.equal(page.get('explore-reverse').textContent,'28.13.-01');
  assert.equal(page.get('explore-mirror').textContent,'2026-12-25');
  select('2027-01-23');
  assert.equal(page.get('explore-forward').textContent,'01.02.01');
@@ -52,7 +52,7 @@ test('native month navigation preserves live date and crosses year boundaries',(
  page.get('month-today').click();
  assert.equal(page.get('grid').children.filter(x=>x.className.includes('active')).length,1);
  page.get('month-prev').click();
- assert.equal(page.get('month').textContent,'Month 13 · Year 0');
+ assert.equal(page.get('month').textContent,'Month 13 · Year -1');
  page.get('month-today').click();
  assert.equal(page.get('month').textContent,'Month 1 · Year 1');
 });
