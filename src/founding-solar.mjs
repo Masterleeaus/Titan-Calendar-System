@@ -4,8 +4,11 @@ export function civilDawn(iso,latitude,longitude){
  if(!Number.isFinite(latitude)||Math.abs(latitude)>90||!Number.isFinite(longitude)||Math.abs(longitude)>180)throw new RangeError('Invalid location');
  const midnight=Date.parse(iso+'T00:00:00Z');
  if(!Number.isFinite(midnight)||new Date(midnight).toISOString().slice(0,10)!==iso)throw new RangeError('Invalid date');
- const day=(midnight-Date.UTC(new Date(midnight).getUTCFullYear(),0,1))/86400000+1;
- const g=2*Math.PI/365*(day-1);
+ const year=new Date(midnight).getUTCFullYear();
+ const start=new Date(midnight);start.setUTCMonth(0,1);
+ const day=(midnight-Number(start))/86400000+1;
+ const daysInYear=year%4===0&&(year%100!==0||year%400===0)?366:365;
+ const g=2*Math.PI/daysInYear*(day-1);
  const eq=229.18*(0.000075+0.001868*Math.cos(g)-0.032077*Math.sin(g)-0.014615*Math.cos(2*g)-0.040849*Math.sin(2*g));
  const dec=0.006918-0.399912*Math.cos(g)+0.070257*Math.sin(g)-0.006758*Math.cos(2*g)+0.000907*Math.sin(2*g)-0.002697*Math.cos(3*g)+0.00148*Math.sin(3*g);
  const c=(Math.cos(96*rad)-Math.sin(latitude*rad)*Math.sin(dec))/(Math.cos(latitude*rad)*Math.cos(dec));
