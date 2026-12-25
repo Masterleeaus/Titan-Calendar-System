@@ -12,9 +12,9 @@ Deploy `index.html` alone to a new, dedicated HTTPS document root. No build, dat
 Example from the dedicated document root only:
 
 ```sh
-curl -fL https://raw.githubusercontent.com/Masterleeaus/Titan-Calendar-System/4905bc69525e8007e7ec9a9d2dfb8bd9b334f2b7/founding/index.html -o index.preview.html
+curl -fL https://raw.githubusercontent.com/Masterleeaus/Titan-Calendar-System/57d5094b46eef1de212d6eafed6319483f21bd27/founding/index.html -o index.preview.html
 ```
 
-Prefer the latest reviewed commit rather than this historical example (subsequent commits improve pre-dawn display). Inspect the download; only then rename to index.html after backing up any existing file. Do not use the historical example as the final release without reviewing subsequent fixes.
+This example pins the reviewed commit with successful production and chronology CI runs. Inspect the download; only then rename to index.html after backing up any existing file. For later releases, replace the SHA with the exact reviewed commit. Record the deployed SHA and public URL in #75.
 
 Founding target: 26 December 2026 Melbourne civil dawn; publish ASAP, before 04:15 AEDT where possible. Dawn is approximate. This preview is not the complete application. Do not claim public availability until verified.
