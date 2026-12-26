@@ -1,5 +1,6 @@
 import LocalBriefing from './LocalBriefing';
 import WholeLifeModes from './WholeLifeModes';
+import ReducedVisualPreference from './ReducedVisualPreference';
 import GroundingWorksheet from './GroundingWorksheet';
 import LocalAssistant from './LocalAssistant';
 import FounderCovenant from './FounderCovenant';
@@ -31,6 +32,7 @@ import {civilOffset,civilDate,nativePairForCivilDate} from './core.mjs';
 export default function App(){
  const [date,setDate]=useState(foundingToday);
  const [lowDemand,setLowDemand]=useState(false);
+ const [reducedVisual,setReducedVisual]=useState(false);
  const reviewNavigationGuard=useRef<()=>boolean>(()=>true);
  const [showSchedule,setShowSchedule]=useState(false);
  const [stored,setStored]=useState<{events:LocalEvent[];error:string}>({events:[],error:''});
@@ -57,7 +59,7 @@ export default function App(){
  let pair=null;
  try { pair=nativePairForCivilDate(date); } catch {}
  const dayEvents=eventsOnCivilDate(stored.events,date),dayConflicts=conflictsOnCivilDate(stored.events,date);
- return <main><header className="brand"><h1>Infinite Horizon ∞</h1><p>Reflect · Live · Create</p></header><WholeLifeModes lowDemand={lowDemand} onLowDemandChange={setLowDemand}/><GroundingWorksheet/><div hidden={lowDemand}><IndividualMedia/></div><p>Founding Edition · Melbourne civil dawn reference</p><p>Founding epoch: 26 December 2026 · Dawn to dawn</p><button type="button" onClick={()=>selectDate(foundingToday())}>Current native day</button><LocalBriefing events={stored.events} ready={ready&&!busy&&!stored.error} selectedDate={pair?date:null}/>
+ return <main data-visual-intensity={reducedVisual?'reduced':undefined}><header className="brand"><h1>Infinite Horizon ∞</h1><p>Reflect · Live · Create</p></header><WholeLifeModes lowDemand={lowDemand} onLowDemandChange={setLowDemand}/><ReducedVisualPreference reduced={reducedVisual} onReducedChange={setReducedVisual}/><GroundingWorksheet/><div hidden={lowDemand}><IndividualMedia/></div><p>Founding Edition · Melbourne civil dawn reference</p><p>Founding epoch: 26 December 2026 · Dawn to dawn</p><button type="button" onClick={()=>selectDate(foundingToday())}>Current native day</button><LocalBriefing events={stored.events} ready={ready&&!busy&&!stored.error} selectedDate={pair?date:null}/>
  <label>External civil date <input type="date" value={date} onChange={e=>selectDate(e.target.value)}/></label>
  <section aria-live="polite">{pair?<><article><h2>Progression →</h2><p>{pair.forward}</p></article><article><h2>← Reflection</h2><p>{pair.reverse} · {pair.civil??'Reflected civil date is outside the supported range.'}</p></article></>:<p>Choose a supported civil date.</p>}</section>
  {pair&&<NativeGrid offset={civilOffset(date)} onSelect={n=>selectDate(civilDate(n))}/>}

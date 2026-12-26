@@ -151,3 +151,18 @@ test('whole-life choices and grounding draft are independent and session-only',(
  get('clear-worksheet').events.click();assert.equal(get('event').value,'example');
  approveClear=true;get('clear-worksheet').events.click();assert.equal(get('event').value,'');assert.equal(listeners.size,0);assert.equal(calls,0);
 });
+test('standalone low-demand view hides optional panels without losing drafts',()=>{
+ const source=html.match(/<script id="whole-life-session">([\s\S]*?)<\/script>/)[1];
+ const ids=['whole-life-goal-prompt','whole-life-goal-overview','whole-life-media-overview','personal-goal-form','personal-media-form'];
+ const els=new Map(),guards=new Set();let calls=0;
+ const el=id=>{if(!els.has(id))els.set(id,{checked:true,hidden:false,value:'restored',events:{},addEventListener(k,v){this.events[k]=v;}});return els.get(id);};
+ const get=id=>el('whole-life-'+id);for(const id of ids)el(id).value='untouched';
+ vm.runInNewContext(source,{document:{getElementById:el},window:{addEventListener(k,v){guards.add(v);},removeEventListener(k,v){guards.delete(v);}},confirm:()=>true,localStorage:{getItem(){calls++;throw Error()},setItem(){calls++;throw Error()}},fetch(){calls++;throw Error()}});
+ assert.equal(get('low-demand').checked,false);for(const id of ids)assert.equal(el(id).hidden,false);
+ get('event').value='worksheet';get('event').events.input();assert.equal(guards.size,1);
+ get('low-demand').checked=true;get('low-demand').events.change();for(const id of ids){assert.equal(el(id).hidden,true);assert.equal(el(id).value,'untouched');}
+ assert.equal(el('personal-form').hidden,false);assert.equal(el('calendar').hidden,false);assert.equal(el('local-ai-stop').hidden,false);
+ get('clear-modes').events.click();assert.equal(get('low-demand').checked,true);assert.equal(get('event').value,'worksheet');assert.equal(guards.size,1);
+ get('low-demand').checked=false;get('low-demand').events.change();for(const id of ids){assert.equal(el(id).hidden,false);assert.equal(el(id).value,'untouched');}
+ assert.equal(calls,0);
+});
