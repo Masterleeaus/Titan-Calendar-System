@@ -1,0 +1,3 @@
+export function commitmentFocusKey(date,commitments){return JSON.stringify([date,commitments.map(c=>c.text)]);}
+export function validFocusIndices(scope,count,selection){if(selection.scope!==scope||!Array.isArray(selection.indices)||selection.indices.some(i=>!Number.isInteger(i)||i<0||i>=count))return [];return [...new Set(selection.indices)];}
+export function toggleFocusIndex(scope,count,selection,index){if(!Number.isInteger(index)||index<0||index>=count)throw new RangeError('Invalid commitment index');const next=new Set(validFocusIndices(scope,count,selection));if(next.has(index))next.delete(index);else next.add(index);return {scope,indices:[...next].sort((a,b)=>a-b)};}

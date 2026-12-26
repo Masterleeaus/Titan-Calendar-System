@@ -1,0 +1,10 @@
+main[data-visual-intensity='reduced']{background:#e9e9e5;color:#262626;accent-color:#254c78}
+main[data-visual-intensity='reduced'] article,main[data-visual-intensity='reduced'] .whole-life-panel,main[data-visual-intensity='reduced'] .fc{background:#f2f2ed;border-color:#72777d}
+main[data-visual-intensity='reduced'] a{color:#254c78}
+main[data-visual-intensity='reduced'] .brand,main[data-visual-intensity='reduced'] .local-assistant{background:#343b42;color:#f0f2f4;border-color:#a0a8ae}
+main[data-visual-intensity='reduced'] .brand p,main[data-visual-intensity='reduced'] .local-assistant h2{color:#e2e7ec}
+main[data-visual-intensity='reduced'] .local-assistant textarea,main[data-visual-intensity='reduced'] .local-assistant select,main[data-visual-intensity='reduced'] .local-ai-result{background:#283039;color:#f0f2f4;border-color:#a0a8ae}
+main[data-visual-intensity='reduced'] .local-assistant button{background:#d6dce0;color:#263842}
+main[data-visual-intensity='reduced'] .brand a,main[data-visual-intensity='reduced'] .local-assistant a{color:#e2e7ec}
+main[data-visual-intensity='reduced'] :is(.brand,.local-assistant,.whole-life-panel),main[data-visual-intensity='reduced'] :is(.brand,.local-assistant,.whole-life-panel) *{animation:none!important;transition:none!important}
+main[data-visual-intensity='reduced'] .local-assistant :focus-visible{outline:3px solid #fff;outline-offset:3px}
