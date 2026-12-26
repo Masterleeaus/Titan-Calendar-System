@@ -17,7 +17,7 @@ export default function Shelter(){
  </details><details><summary>Optional shadow reflection</summary>
  <p>Shadow is a metaphor for aspects of ourselves we may overlook, not a diagnosis. Skip any prompt, stop whenever you wish, and avoid revisiting distressing experiences if it is not helpful.</p>
  <fieldset><legend>Explore needs and constructive responses</legend>{shadowPrompts.map((prompt,index)=><label key={prompt}>{prompt}<textarea rows={2} maxLength={2000} autoComplete="off" value={shadow[index]} onChange={e=>{const value=e.currentTarget.value;setShadow(previous=>previous.map((v,i)=>i===index?value:v));}}/></label>)}</fieldset>
- <p>Private temporary text only; no automatic resurfacing, scoring, storage or AI processing. Clear before leaving if needed.</p>
+ <p>Private temporary text only; no automatic resurfacing, scoring, storage or AI processing. Browsers may restore open pages; clear sensitive text before leaving.</p>
  <button type="button" disabled={!shadow.some(Boolean)} onClick={()=>{if(window.confirm('Clear all temporary shadow reflection text?'))setShadow(emptyShadowDraft());}}>Clear shadow reflection</button>
  </details></section>;
 }
