@@ -1,6 +1,6 @@
 export const PORTABLE_GROUPS=Object.freeze({appointments:Object.freeze(['events']),goals:Object.freeze(['goals','journeys']),dailyReviews:Object.freeze(['reviews']),decisionJournal:Object.freeze(['decisions','outcomes','lessons']),readingQueue:Object.freeze(['metadata'])});
 const queueKey='individual-media-reading-queue-v1';
-function assertJson(value,seen=new Set()){
+export function assertJson(value,seen=new Set()){
  if(value===null||typeof value==='string'||typeof value==='boolean'||typeof value==='number'&&Number.isFinite(value)&&!Object.is(value,-0))return;
  if(!value||typeof value!=='object'||seen.has(value))throw new Error('Unsupported stored value');
  seen.add(value);
