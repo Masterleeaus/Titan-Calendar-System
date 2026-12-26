@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mediaBriefing} from '../src/media-briefing.mjs';
+import {readingLink} from '../src/media-queue.mjs';
+const a=readingLink({title:'A',topic:'Science',url:'https://a.example/1'}),b=readingLink({title:'B',topic:'Science',url:'https://a.example/2'}),c=readingLink({title:'C',topic:'Art',url:'https://b.example/3'});
+const review={url:c.url,title:c.title,kind:'news-report',assessment:'contested',materiality:'counterevidence',claim:'Claim',notes:'',relatedUrl:'',recordedAt:'2026-12-26T00:00:00.000Z'};
+test('finite and diverse without mutating input',()=>{const q=[a,b,c];const result=mediaBriefing(q,[],{limit:2});assert.deepEqual(result.items.map(x=>x.url),[a.url,c.url]);assert.equal(result.sourceCount,2);assert.equal(result.omittedCount,1);assert.deepEqual(q,[a,b,c]);});
+test('topic selection never hides material history even after queue removal',()=>{const result=mediaBriefing([a,b],[review],{topics:['Science'],limit:1});assert.deepEqual(result.material,[review]);assert.equal(result.eligibleCount,2);});
+test('review labels remain user assessments',()=>{assert.equal(mediaBriefing([c],[review]).items[0].assessment,'contested');assert.equal(mediaBriefing([a],[]).items[0].assessment,'not-assessed');});
+test('empty, invalid and bounded preferences',()=>{assert.deepEqual(mediaBriefing([],[]).items,[]);for(const limit of [0,21,1.5])assert.throws(()=>mediaBriefing([],[],{limit}));assert.throws(()=>mediaBriefing([],[],{topics:['']}));});
