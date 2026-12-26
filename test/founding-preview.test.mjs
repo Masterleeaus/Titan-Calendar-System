@@ -153,7 +153,7 @@ test('whole-life choices and grounding draft are independent and session-only',(
 });
 test('standalone low-demand view hides optional panels without losing drafts',()=>{
  const source=html.match(/<script id="whole-life-session">([\s\S]*?)<\/script>/)[1];
- const ids=['whole-life-goal-prompt','whole-life-goal-overview','whole-life-media-overview','personal-goal-form','personal-media-form'];
+ const ids=['whole-life-goal-tile','whole-life-media-tile','whole-life-goal-prompt','whole-life-goal-overview','whole-life-media-overview','personal-goal-form','personal-media-form'];
  const els=new Map(),guards=new Set();let calls=0;
  const el=id=>{if(!els.has(id))els.set(id,{checked:true,hidden:false,value:'restored',events:{},addEventListener(k,v){this.events[k]=v;}});return els.get(id);};
  const get=id=>el('whole-life-'+id);for(const id of ids)el(id).value='untouched';
