@@ -23,7 +23,7 @@ export default function MediaEvidence({links}:{links:Link[]}){
   finally{saving.current=false;setBusy(false);}
  }
  function setField(k:keyof typeof blank,v:string){setDraft(old=>({...old,[k]:v}))}
- async function download(){try{const content=exportEvidence(await read());const href=URL.createObjectURL(new Blob([content],{type:'application/json'}));const a=document.createElement('a');a.href=href;a.download='infinite-horizon-media-evidence.json';a.click();setTimeout(()=>URL.revokeObjectURL(href),1000)}catch{setError('Evidence export failed; existing records were not changed.')}}
+ async function download(){if(!confirm('Download an unencrypted JSON file containing your private evidence notes? Anyone with access to the file can read it.'))return;try{const content=exportEvidence(await read());const href=URL.createObjectURL(new Blob([content],{type:'application/json'}));const a=document.createElement('a');a.href=href;a.download='infinite-horizon-media-evidence.json';a.click();setTimeout(()=>URL.revokeObjectURL(href),1000)}catch{setError('Evidence export failed; existing records were not changed.')}}
  return <section className="media-evidence" aria-label="Private media evidence journal"><header className="media-evidence-heading"><p className="media-kicker">Observe · Question · Revisit</p><h3>Evidence journal</h3><p>Record what a source claims, what you have checked, and what remains uncertain. This is your own review, not a truth certificate. No automatic requests, ranking or sharing.</p></header>
  <div className="media-evidence-counts" aria-label="Journal counts">{[[counts.total,'Entries'],[counts.adverse,'Adverse / risk'],[counts.counterevidence,'Counterevidence'],[counts.corrections,'Corrections']].map(([value,label])=><div key={label}><strong>{value}</strong><span>{label}</span></div>)}</div>
  {!ready&&!error&&<p role="status">Opening evidence journal…</p>}{error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
@@ -43,5 +43,5 @@ export default function MediaEvidence({links}:{links:Link[]}){
  {record.claim&&<p><strong>Claim / observation:</strong> {record.claim}</p>}{record.notes&&<p><strong>My notes:</strong> {record.notes}</p>}
  {record.relatedUrl&&<p><a href={record.relatedUrl} target="_blank" rel="noopener noreferrer">Related source · {new URL(record.relatedUrl).hostname}</a></p>}
  <button type="button" disabled={busy} onClick={()=>{if(confirm('Remove this private evidence entry?'))void change(current=>removeEvidence(current,records,i))}}>Remove entry</button></li>)}</ol>
- <button type="button" disabled={!ready||busy} onClick={()=>void download()}>Export evidence journal</button><p className="media-evidence-note">Export separately from the general reading queue backup. No private notes are sent to source websites by this app.</p></section>
+ <button type="button" disabled={!ready||busy} onClick={()=>void download()}>Export evidence journal</button><p className="media-evidence-note">This export is unencrypted and includes private notes. Store it securely. Export separately from the general reading queue backup. No private notes are sent to source websites by this app.</p></section>
 }
