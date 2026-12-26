@@ -1,4 +1,6 @@
 import LocalBriefing from './LocalBriefing';
+import WholeLifeModes from './WholeLifeModes';
+import GroundingWorksheet from './GroundingWorksheet';
 import LocalAssistant from './LocalAssistant';
 import FounderCovenant from './FounderCovenant';
 import Feedback from './Feedback';
@@ -28,6 +30,7 @@ import timeGridPlugin from '@fullcalendar/timegrid';
 import {civilOffset,civilDate,nativePairForCivilDate} from './core.mjs';
 export default function App(){
  const [date,setDate]=useState(foundingToday);
+ const [lowDemand,setLowDemand]=useState(false);
  const reviewNavigationGuard=useRef<()=>boolean>(()=>true);
  const [showSchedule,setShowSchedule]=useState(false);
  const [stored,setStored]=useState<{events:LocalEvent[];error:string}>({events:[],error:''});
@@ -54,7 +57,7 @@ export default function App(){
  let pair=null;
  try { pair=nativePairForCivilDate(date); } catch {}
  const dayEvents=eventsOnCivilDate(stored.events,date),dayConflicts=conflictsOnCivilDate(stored.events,date);
- return <main><header className="brand"><h1>Infinite Horizon ∞</h1><p>Reflect · Live · Create</p></header><IndividualMedia/><p>Founding Edition · Melbourne civil dawn reference</p><p>Founding epoch: 26 December 2026 · Dawn to dawn</p><button type="button" onClick={()=>selectDate(foundingToday())}>Current native day</button><LocalBriefing events={stored.events} ready={ready&&!busy&&!stored.error} selectedDate={pair?date:null}/>
+ return <main><header className="brand"><h1>Infinite Horizon ∞</h1><p>Reflect · Live · Create</p></header><WholeLifeModes lowDemand={lowDemand} onLowDemandChange={setLowDemand}/><GroundingWorksheet/><div hidden={lowDemand}><IndividualMedia/></div><p>Founding Edition · Melbourne civil dawn reference</p><p>Founding epoch: 26 December 2026 · Dawn to dawn</p><button type="button" onClick={()=>selectDate(foundingToday())}>Current native day</button><LocalBriefing events={stored.events} ready={ready&&!busy&&!stored.error} selectedDate={pair?date:null}/>
  <label>External civil date <input type="date" value={date} onChange={e=>selectDate(e.target.value)}/></label>
  <section aria-live="polite">{pair?<><article><h2>Progression →</h2><p>{pair.forward}</p></article><article><h2>← Reflection</h2><p>{pair.reverse} · {pair.civil??'Reflected civil date is outside the supported range.'}</p></article></>:<p>Choose a supported civil date.</p>}</section>
  {pair&&<NativeGrid offset={civilOffset(date)} onSelect={n=>selectDate(civilDate(n))}/>}
@@ -63,10 +66,10 @@ export default function App(){
  <form onSubmit={e=>{e.preventDefault();addEvent();}}><fieldset disabled={busy}><legend>Appointment</legend>{editing&&<p role="status">Editing event on {editDate} (original civil date preserved).</p>}<label>Event title <input value={title} onChange={e=>setTitle(e.target.value)} required maxLength={200}/></label> <label><input type="checkbox" checked={timed} onChange={e=>setTimed(e.target.checked)}/>Timed appointment (UTC)</label>{timed&&<><p>Start date: {eventStartDate} (UTC)</p><label>Start UTC<input type="time" required value={startTime} onChange={e=>setStartTime(e.target.value)}/></label><label>End date (UTC)<input type="date" required min={eventStartDate} value={eventEndDate} onChange={e=>setEndCivilDate(e.target.value)}/></label><label>End UTC<input type="time" required value={endTime} onChange={e=>setEndTime(e.target.value)}/></label></>}{formError&&<p role="alert">{formError}</p>} <button disabled={!ready||busy||!pair||!title.trim()||!!stored.error}>{editing?'Save event':'Add event'}</button>{editing&&<button type="button" disabled={busy} onClick={resetEventForm}>Cancel</button>}</fieldset></form>
  <p>{dayEvents.length} appointment(s) covering this UTC date.</p>{dayConflicts.size>0&&<p role="status">Overlapping timed appointments on this UTC date.</p>}<ul>{dayEvents.map(e=><li key={e.id}>{e.title}{!e.allDay&&` · ${e.start.slice(0,10)} ${e.start.slice(11,16)}–${e.end?.slice(0,10)} ${e.end?.slice(11,16)} UTC${e.start.slice(0,10)!==date?' (continued)':''}`}{dayConflicts.has(e.id)&&' · Overlaps another timed appointment'} <button type="button" disabled={!ready||busy||!!stored.error} onClick={()=>{if(editing===e.id)return;if((editing||title.trim()||timed)&&!window.confirm(editing?'Discard current appointment edits?':'Discard unsaved new appointment?'))return;setEditing(e.id);setEditDate(e.start.slice(0,10));setFormError('');setTitle(e.title);setTimed(!e.allDay);setEndCivilDate(e.allDay?null:e.end?.slice(0,10)??null);if(!e.allDay){setStartTime(e.start.slice(11,16));setEndTime(e.end?.slice(11,16)??'10:00')}}}>Edit</button> <button type="button" disabled={!ready||busy||!!stored.error} onClick={async()=>{if(await save(stored.events.filter(x=>x.id!==e.id))&&editing===e.id)resetEventForm();}}>Remove</button></li>)}</ul>
  {pair&&<Today key={date} date={date} events={stored.events} navigationGuard={reviewNavigationGuard}/>}
- {pair&&<LessonReview key={date} date={date}/>}
+ <div hidden={lowDemand}>{pair&&<LessonReview key={date} date={date}/>}</div>
  <DecisionJournal date={pair?date:foundingToday()}/>
  <PersonalJourneys date={pair?date:null}/>
- <Goals/>
+ <div hidden={lowDemand}><Goals/></div>
  <LocalAssistant/>
  {!canAppendOccurrences(editing,title,timed)&&<p role="status">Save or clear the single appointment draft before creating repeating appointments.</p>}
  <RecurringAppointments date={pair?date:null} events={stored.events} disabled={!ready||busy||!!stored.error||!canAppendOccurrences(editing,title,timed)} append={rows=>canAppendOccurrences(editing,title,timed)?save(rows,true):Promise.resolve(false)}/>
