@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {decisionRecord,outcomeRecord,lessonRecord,reflectionRecordVisible} from '../src/reflection-records.mjs';
+import {decisionRecord,outcomeRecord,lessonRecord,reflectionRecordVisible,reflectionDateLabel} from '../src/reflection-records.mjs';
+import {civilDate,civilOffset} from '../src/core.mjs';
 const d=decisionRecord({id:'d',eventDay:-1,recordedAt:'2026-12-26T00:00:00Z',reasoning:'Compare routines',expectation:'A',tags:['work','work',' '],sensitive:true});
 test('decision snapshot preserves original expectation and normalises tags',()=>{assert.equal(d.expectation,'A');assert.deepEqual(d.tags,['work']);assert.throws(()=>decisionRecord({...d,eventDay:NaN}));});
 test('outcomes must reference source decision',()=>{assert.throws(()=>outcomeRecord(d,{decisionId:'other'}));const o=outcomeRecord(d,{id:'o',decisionId:'d',observed:'B',observedDay:1,recordedAt:'2026-12-27T00:00:00Z'});assert.equal(o.observed,'B');assert.equal(d.expectation,'A');});
@@ -37,4 +38,13 @@ test('stored malformed sensitivity never becomes visible even on reveal',()=>{
   assert.equal(reflectionRecordVisible(bad,true),false);
  }
  for(const bad of [null,undefined,[],1,'record'])assert.equal(reflectionRecordVisible(bad,true),false);
+});
+test('journal displays unavailable dates instead of crashing on retained coordinates',()=>{
+ const old=decisionRecord({...d,eventDay:Number.MAX_SAFE_INTEGER});
+ const o=outcomeRecord(old,{id:'o',decisionId:old.id,observed:'B',observedDay:-Number.MAX_SAFE_INTEGER,recordedAt:'2026-12-27T00:00:00Z'});
+ assert.throws(()=>civilDate(old.eventDay),RangeError);assert.throws(()=>civilDate(o.observedDay),RangeError);
+ assert.equal(reflectionDateLabel(old.eventDay),'Civil date unavailable');assert.equal(reflectionDateLabel(o.observedDay),'Civil date unavailable');
+ for(const date of ['0000-01-01','2026-12-26','9999-12-31'])assert.equal(reflectionDateLabel(civilOffset(date)),date);
+ for(const x of [null,'0',undefined,NaN,1.5,Infinity])assert.equal(reflectionDateLabel(x),'Civil date unavailable');
+ assert.equal(old.eventDay,Number.MAX_SAFE_INTEGER);
 });

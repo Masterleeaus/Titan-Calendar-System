@@ -1,8 +1,8 @@
 import {useEffect,useRef,useState} from 'react';
 import {liveQuery} from 'dexie';
 import {addDecision,addOutcome,addLesson,deleteDecision,loadReflectionRecords,type Decision} from './db';
-import {civilOffset,civilDate} from './core.mjs';
-import {reflectionRecordVisible} from './reflection-records.mjs';
+import {civilOffset} from './core.mjs';
+import {reflectionRecordVisible,reflectionDateLabel} from './reflection-records.mjs';
 import {compareExpectation} from './reflection.mjs';
 type Records=Awaited<ReturnType<typeof loadReflectionRecords>>;
 export default function DecisionJournal({date}:{date:string}){
@@ -45,10 +45,10 @@ export default function DecisionJournal({date}:{date:string}){
  <fieldset disabled={busy||!records}><legend>Understand · compare outcomes</legend>
  <label><input type="checkbox" checked={revealSensitive} onChange={e=>setRevealSensitive(e.target.checked)}/>Show sensitive records</label>
  {selected&&!decision&&(observed.trim()||lesson.trim())&&<p role="status">The selected record is hidden or unavailable. Your draft remains in this session; showing sensitive records again can restore its context if the record still exists.</p>}
- {visible.map(d=><article key={d.id}><button type="button" onClick={()=>choose(d)}>{civilDate(d.eventDay)} · {d.reasoning}</button></article>)}
+ {visible.map(d=><article key={d.id}><button type="button" onClick={()=>choose(d)}>{reflectionDateLabel(d.eventDay)} · {d.reasoning}</button></article>)}
  {decision&&<><p>Original expectation: {decision.expectation}</p><label>Outcome date<input type="date" value={outcomeDate} onChange={e=>setOutcomeDate(e.target.value)}/></label><label>Observed outcome<textarea value={observed} onChange={e=>setObserved(e.target.value)}/></label>
  <button type="button" disabled={!observed.trim()} onClick={()=>void run(()=>addOutcome({id:crypto.randomUUID(),decisionId:decision.id,observed,observedDay:civilOffset(outcomeDate),recordedAt:new Date().toISOString()}),()=>setObserved(''))}>Record outcome for {outcomeDate}</button>
- {outcomes.map(o=><article key={o.id}><p>{civilDate(o.observedDay)} · Expected: {String(compareExpectation(decision,o).expectation)} · Observed: {o.observed}</p><button type="button" onClick={()=>{if(lesson.trim()&&!window.confirm('Discard unsaved lesson?'))return;setOutcomeId(o.id);setLesson('')}}>Reflect on outcome</button></article>)}
+ {outcomes.map(o=><article key={o.id}><p>{reflectionDateLabel(o.observedDay)} · Expected: {String(compareExpectation(decision,o).expectation)} · Observed: {o.observed}</p><button type="button" onClick={()=>{if(lesson.trim()&&!window.confirm('Discard unsaved lesson?'))return;setOutcomeId(o.id);setLesson('')}}>Reflect on outcome</button></article>)}
  {selectedOutcome&&<><label>What did you learn?<textarea value={lesson} onChange={e=>setLesson(e.target.value)}/></label><button type="button" disabled={!lesson.trim()} onClick={()=>void run(()=>addLesson({id:crypto.randomUUID(),decisionId:decision.id,outcomeId:selectedOutcome.id,lesson,recordedAt:new Date().toISOString()}),()=>setLesson(''))}>Save lesson</button></>}
  <h3>Saved lessons</h3>{records?.lessons.filter(l=>l.decisionId===decision.id&&reflectionRecordVisible(l,revealSensitive)).map(l=><p key={l.id}>{l.lesson}</p>)}
  <button type="button" onClick={()=>{if(window.confirm('Permanently delete this decision and its linked outcomes and lessons?'))void run(()=>deleteDecision(decision.id),()=>{setSelected('');setOutcomeId('');setObserved('');setLesson('')})}}>Delete decision and linked records</button></>}

@@ -102,3 +102,39 @@ test('standalone daily draft blocks leaving until saved',()=>{
  assert.equal(listeners.has('beforeunload'),false);
  assert.equal(JSON.parse(raw).days['2026-12-26'].intention,'work');
 });
+
+test('standalone retains native coordinate labels when only reflected civil date is unsupported',()=>{
+ const page=renderAt(+civilDawn('2026-12-26',-37.8136,144.9631));
+ const input=page.get('explore-date');
+ for(const [date,forward,reverse,mirror] of [
+ ['0000-01-01','08.02.-2033','22.12.2034','4053-12-20'],
+ ['4053-12-20','22.12.2034','08.02.-2033','0000-01-01'],
+ ['4053-12-21','23.12.2034','07.02.-2033','Reflected civil date is outside the supported range.'],
+ ['9999-12-31','28.03.8001','02.11.-8000','Reflected civil date is outside the supported range.']]){
+  input.value=date;input.change();
+  assert.equal(page.get('explore-forward').textContent,forward);
+  assert.equal(page.get('explore-reverse').textContent,reverse);
+  assert.equal(page.get('explore-mirror').textContent,mirror);
+ }
+ input.value='2026-02-30';input.change();assert.equal(page.get('explore-forward').textContent,'Choose a valid date');
+});
+
+test('standalone warns for every pending planner draft independently',()=>{
+ const source=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)][1][1],listeners=new Map(),map=new Map();
+ let raw=null,fail=false;
+ const el=()=>({value:'',children:[],listeners:{},setAttribute(){},replaceChildren(){this.children=[]},append(...x){this.children.push(...x)},addEventListener(k,f){this.listeners[k]=f;}}),
+ document={getElementById(id){if(!map.has(id))map.set(id,el());return map.get(id)},createElement:el,createTextNode:String},
+ window={addEventListener(k,f){listeners.set(k,f)},removeEventListener(k,f){if(listeners.get(k)===f)listeners.delete(k)}};
+ document.getElementById('explore-date').value='2026-12-26';
+ vm.runInNewContext(source,{document,localStorage:{getItem(){return raw},setItem(k,v){if(fail)throw Error('quota exceeded');raw=v}},URL,confirm:()=>false,window});
+ const field=(id,value)=>{const el=document.getElementById(id);el.value=value;el.listeners.input?.();};
+ const submit=id=>document.getElementById(id).listeners.submit({preventDefault(){}});
+ const pending=()=>listeners.has('beforeunload');
+ assert.equal(pending(),false);field('personal-goal','goal');assert.equal(pending(),true);
+ fail=true;submit('personal-goal-form');assert.equal(pending(),true);fail=false;submit('personal-goal-form');assert.equal(pending(),false);
+ const entry=document.getElementById('personal-goals').children[0].children.find(x=>x.className==='milestone-entry');
+ const inp=entry.children[0];inp.value='milestone';inp.listeners.input();assert.equal(pending(),true);entry.children[1].listeners.click();assert.equal(pending(),false);
+ assert.equal(JSON.parse(raw).goals[0].milestones[0].title,'milestone');
+ field('personal-media-title','source');assert.equal(pending(),true);field('personal-media-url','https://example.com/');submit('personal-media-form');assert.equal(pending(),false);
+ field('journey-cadence','9');assert.equal(pending(),true);field('personal-intention','day');submit('journey-form');assert.equal(pending(),true);submit('personal-form');assert.equal(pending(),false);
+});
