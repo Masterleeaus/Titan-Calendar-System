@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node scripts/dist-checksums.mjs write",
     "typecheck": "tsc --noEmit",
-    "test:integration": "node --test integration/journey-db.mjs integration/portable-export.mjs integration/recurrence-db.mjs integration/event-persistence-db.mjs integration/appointment-import-db.mjs integration/legacy-event-import-db.mjs integration/legacy-review-import-db.mjs integration/reflection-delete-db.mjs"
+    "test:integration": "node --test integration/journey-db.mjs integration/portable-export.mjs integration/recurrence-db.mjs integration/event-persistence-db.mjs integration/appointment-import-db.mjs integration/legacy-event-import-db.mjs integration/legacy-review-import-db.mjs integration/reflection-delete-db.mjs integration/daily-review-import-db.mjs"
   },
   "dependencies": {
     "@fullcalendar/core": "^6.1.15",

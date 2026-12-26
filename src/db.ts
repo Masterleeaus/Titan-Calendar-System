@@ -7,6 +7,7 @@ import Dexie, {type Table} from 'dexie';
 import {loadLegacyAppointments} from './legacy-event-import.mjs';
 import {persistEventChanges} from './event-persistence.mjs';
 import {assertJson} from './portable-export.mjs';
+import {canonicalDailyReview,parseDailyReviewPreview} from './daily-review-preview.mjs';
 export type LocalEvent={id:string;title:string;start:string;allDay:boolean;end?:string};
 export type Journey={id:string;name:string;startDate:string;purpose:string;reviewEvery:number;status:'active'|'archived'};
 export type Goal={id:string;title:string;status:'active'|'completed'|'paused';parentId:string|null;journeyId?:string|null};
@@ -81,6 +82,39 @@ export async function putDailyReview(before:DailyReview,after:DailyReview):Promi
   if(JSON.stringify(current)!==JSON.stringify(before))throw new Error('Concurrent review change');
   await db.reviews.put(valid);
  });
+}
+
+// Target only dates the user selected from their own daily-review export.
+function reviewFingerprint(row:DailyReview){return JSON.stringify(canonicalDailyReview(row));}
+async function reviewImportSnapshot(rows:DailyReview[]){
+ const snapshots=[];let identical=0,changed=0,legacyBlocked=0;const add:DailyReview[]=[];
+ for(const row of rows){
+  const date=row.date,key='review-import:'+date;
+  const current=await db.reviews.get(date),marker=await db.metadata.get(key);
+  const legacy=localStorage.getItem('ih.review.v1.'+date)!==null;
+  if(marker!==undefined)assertJson(marker);
+  const markerValid=marker===undefined||(Object.keys(marker).length===2&&marker.key===key&&(marker.value==='checked'||(current!==undefined&&marker.value==='imported')));
+  const fingerprint=current===undefined?null:reviewFingerprint(current);
+  if(current!==undefined&&current.date!==date)throw Error('Unexpected saved review date');
+  snapshots.push([date,fingerprint,marker===undefined?null:JSON.stringify(marker),legacy]);
+  if(legacy||!markerValid){legacyBlocked++;continue;}
+  if(current){if(fingerprint===reviewFingerprint(row))identical++;else changed++;}
+  else add.push(row);
+ }
+ return {fingerprint:JSON.stringify(snapshots),summary:{total:rows.length,identical,changed,legacyBlocked,unseen:add.length},add};
+}
+export async function prepareDailyReviewImport(raw:string){
+ const rows=(parseDailyReviewPreview(raw) as DailyReview[]).map(validateStoredReview);
+ const before=await db.transaction('r',db.reviews,db.metadata,()=>reviewImportSnapshot(rows));
+ return {summary:before.summary,containsDate:(date:string)=>rows.some(r=>r.date===date),commit:async()=>db.transaction('rw',db.reviews,db.metadata,async()=>{
+  const latest=await reviewImportSnapshot(rows);
+  if(latest.fingerprint!==before.fingerprint||latest.summary.changed||latest.summary.legacyBlocked||!latest.add.length)throw Error('Saved reviews changed or conflict; nothing imported');
+  await db.reviews.bulkAdd(latest.add);
+  // Retired localStorage-writing clients cannot share an IndexedDB transaction.
+  // Never remove their data, and reject if a retained source appeared before commit.
+  for(const row of rows)if(localStorage.getItem('ih.review.v1.'+row.date)!==null)throw Error('Legacy review changed; nothing imported');
+  return latest.add.length;
+ })};
 }
 
 export async function addDecision(input:Decision){const record=decisionRecord(input);await db.decisions.add(record);return record as Decision;}
