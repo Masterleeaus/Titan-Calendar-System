@@ -1,3 +1,4 @@
+import {civilDate} from './core.mjs';
 // Local decision records preserve the original expectation; reviews are separate records.
 const text=(v,name)=>{if(typeof v!=='string'||!v.trim())throw new RangeError(name+' required');return v.trim();};
 const day=v=>{if(!Number.isSafeInteger(v))throw new RangeError('Invalid day');return v;};
@@ -25,3 +26,6 @@ export function reflectionRecordVisible(record,revealSensitive=false){
  if(!record||typeof record!=='object'||Array.isArray(record))return false;
  try{return !sensitivity(record)||revealSensitive===true;}catch{return false;}
 }
+
+// Preserve records outside the civil adapter range; an unavailable label must not crash the journal.
+export function reflectionDateLabel(offset){try{return civilDate(offset);}catch{return 'Civil date unavailable';}}

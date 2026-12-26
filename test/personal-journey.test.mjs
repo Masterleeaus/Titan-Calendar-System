@@ -23,7 +23,7 @@ test('invalid starts and cadences rejected',()=>{
 });
 test('range end has no representable next review',()=>assert.equal(journeyPosition({...journey,startDate:'9999-12-31'},'9999-12-31').nextReview,null));
 
-test('archived journeys never schedule reviews, even before their start',()=>{const archived={...journey,status:'archived'};assert.deepEqual(journeyPosition(archived,'2026-12-25'),{offset:-1,day:null,phase:'archived',reviewDue:false,nextReview:null});assert.deepEqual(journeyPosition(journey,'2026-12-25'),{offset:-1,day:null,phase:'upcoming',reviewDue:false,nextReview:'2026-12-26'});assert.equal(journeyPosition(archived,'2026-12-26').phase,'archived');assert.equal(journeyPosition(archived,'2026-12-26').nextReview,null);assert.equal(journeyPosition(archived,'2027-01-02').nextReview,null);assert.equal(journeyPosition(journey,'2027-01-02').reviewDue,true);});
+test('archived journeys never schedule reviews, even before their start',()=>{const archived={...journey,status:'archived'};assert.deepEqual(journeyPosition(archived,'2026-12-25'),{offset:-1,day:null,phase:'archived',reviewDue:false,nextReview:null});assert.deepEqual(journeyPosition(journey,'2026-12-25'),{offset:-1,day:null,phase:'upcoming',reviewDue:false,nextReview:'2027-01-02'});assert.equal(journeyPosition(archived,'2026-12-26').phase,'archived');assert.equal(journeyPosition(archived,'2026-12-26').nextReview,null);assert.equal(journeyPosition(archived,'2027-01-02').nextReview,null);assert.equal(journeyPosition(journey,'2027-01-02').reviewDue,true);});
 
 test('journey create and edits are separate and stale writes are rejected',()=>{
  const a=validateJourney(journey), b=validateJourney({...journey,id:'b',name:'Work',startDate:'2027-01-01'});
@@ -43,4 +43,14 @@ test('stored unknown or noncanonical fields cannot be silently removed',()=>{
  assert.throws(()=>validateStoredJourney({...a,name:' Learn '}));
  const {purpose,...partial}=a;assert.throws(()=>validateStoredJourney(partial));
  assert.throws(()=>planJourneyWrite(null,undefined,{...a,extra:true}));
+});
+test('upcoming first review agrees with actual elapsed cadence, including range end',()=>{
+ for(const [startDate,selected,reviewEvery,expected] of [['2026-12-26','2026-12-25',7,'2027-01-02'],['2028-02-28','2028-02-27',2,'2028-03-01'],['9999-12-31','9999-12-30',1,null]]){
+ const j={...journey,startDate,reviewEvery};
+ assert.equal(journeyPosition(j,selected).nextReview,expected);
+ assert.equal(journeyPosition(j,startDate).nextReview,expected);
+ assert.equal(journeyPosition(j,startDate).reviewDue,false);
+ if(expected)assert.equal(journeyPosition(j,expected).reviewDue,true);
+ assert.equal(journeyPosition({...j,status:'archived'},selected).nextReview,null);
+ }
 });
