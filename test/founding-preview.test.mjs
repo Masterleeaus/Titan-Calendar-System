@@ -89,7 +89,8 @@ test('standalone daily draft blocks leaving until saved',()=>{
  document={getElementById(id){if(!map.has(id))map.set(id,el());return map.get(id)},createElement:el,createTextNode:String},
  window={addEventListener(k,f){listeners.set(k,f)},removeEventListener(k,f){if(listeners.get(k)===f)listeners.delete(k)}};
  document.getElementById('explore-date').value='2026-12-26';
- vm.runInNewContext(source,{document,localStorage:{getItem(){return raw},setItem(k,v){if(fail)throw Error('quota exceeded');raw=v}},URL,confirm:()=>false,window});
+ class FixedDate extends Date{constructor(...args){super(...(args.length?args:['2026-12-26T00:00:00Z']));}}
+ vm.runInNewContext(source,{document,Date:FixedDate,localStorage:{getItem(){return raw},setItem(k,v){if(fail)throw Error('quota exceeded');raw=v}},URL,confirm:()=>false,window});
  assert.equal(listeners.has('beforeunload'),false);
  document.getElementById('personal-intention').value='work';
  document.getElementById('personal-intention').listeners.input();
@@ -126,7 +127,8 @@ test('standalone warns for every pending planner draft independently',()=>{
  document={getElementById(id){if(!map.has(id))map.set(id,el());return map.get(id)},createElement:el,createTextNode:String},
  window={addEventListener(k,f){listeners.set(k,f)},removeEventListener(k,f){if(listeners.get(k)===f)listeners.delete(k)}};
  document.getElementById('explore-date').value='2026-12-26';
- vm.runInNewContext(source,{document,localStorage:{getItem(){return raw},setItem(k,v){if(fail)throw Error('quota exceeded');raw=v}},URL,confirm:()=>false,window});
+ class FixedDate extends Date{constructor(...args){super(...(args.length?args:['2026-12-26T00:00:00Z']));}}
+ vm.runInNewContext(source,{document,Date:FixedDate,localStorage:{getItem(){return raw},setItem(k,v){if(fail)throw Error('quota exceeded');raw=v}},URL,confirm:()=>false,window});
  const field=(id,value)=>{const el=document.getElementById(id);el.value=value;el.listeners.input?.();};
  const submit=id=>document.getElementById(id).listeners.submit({preventDefault(){}});
  const pending=()=>listeners.has('beforeunload');
@@ -165,4 +167,16 @@ test('standalone low-demand view hides optional panels without losing drafts',()
  get('clear-modes').events.click();assert.equal(get('low-demand').checked,true);assert.equal(get('event').value,'worksheet');assert.equal(guards.size,1);
  get('low-demand').checked=false;get('low-demand').events.change();for(const id of ids){assert.equal(el(id).hidden,false);assert.equal(el(id).value,'untouched');}
  assert.equal(calls,0);
+});
+
+test('standalone defaults daily plan to current Melbourne civil date, not founding explorer date',()=>{
+ const source=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)][1][1],map=new Map();
+ let raw=JSON.stringify({days:{'2026-12-26':{intention:'founding day',actions:'',reflection:'',next:''}},goals:[],media:[]});
+ const el=()=>({value:'',children:[],listeners:{},setAttribute(){},replaceChildren(){this.children=[]},append(...x){this.children.push(...x)},addEventListener(k,f){this.listeners[k]=f;}}),document={getElementById(id){if(!map.has(id))map.set(id,el());return map.get(id)},createElement:el,createTextNode:String};
+ document.getElementById('explore-date').value='2026-12-26';
+ class FixedDate extends Date{constructor(...args){super(...(args.length?args:['2027-01-02T13:30:00Z']));}}
+ vm.runInNewContext(source,{document,Date:FixedDate,localStorage:{getItem(){return raw},setItem(k,v){raw=v}},URL,confirm:()=>false,window:{addEventListener(){},removeEventListener(){}}});
+ assert.equal(document.getElementById('personal-day').value,'2027-01-03');assert.equal(document.getElementById('personal-intention').value,'');assert.equal(document.getElementById('explore-date').value,'2026-12-26');
+ document.getElementById('personal-intention').value='today';document.getElementById('personal-intention').listeners.input();document.getElementById('personal-form').listeners.submit({preventDefault(){}});
+ assert.equal(JSON.parse(raw).days['2027-01-03'].intention,'today');assert.equal(JSON.parse(raw).days['2026-12-26'].intention,'founding day');
 });

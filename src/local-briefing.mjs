@@ -35,3 +35,12 @@ export function journeyReviewCount(journeys,date){
  }
  return due;
 }
+
+// Refresh on tab resume as well as the existing open-panel interval; no notifications.
+export function watchBriefingClock(target,doc,update,clock=Date.now){
+ const refresh=()=>update(clock());
+ const visible=()=>{if(doc.visibilityState==='visible')refresh();};
+ refresh();const timer=target.setInterval(refresh,30000);
+ target.addEventListener('focus',refresh);doc.addEventListener('visibilitychange',visible);
+ return ()=>{target.clearInterval(timer);target.removeEventListener('focus',refresh);doc.removeEventListener('visibilitychange',visible);};
+}

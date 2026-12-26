@@ -1,6 +1,6 @@
-import {useRef,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import type {LocalEvent} from './db';
-import {previewOccurrences,makeAppointments,hasOccurrenceOverlap} from './recurrence.mjs';
+import {previewOccurrences,makeAppointments,hasOccurrenceOverlap,watchAppointmentDraft} from './recurrence.mjs';
 type Props={date:string|null;events:LocalEvent[];disabled:boolean;append:(rows:LocalEvent[])=>Promise<boolean>};
 export default function RecurringAppointments({date,events,disabled,append}:Props){
  const [firstDate,setFirstDate]=useState(date??''),[title,setTitle]=useState(''),[frequency,setFrequency]=useState('weekly'),[count,setCount]=useState('4');
@@ -13,6 +13,7 @@ export default function RecurringAppointments({date,events,disabled,append}:Prop
   catch(e){setLocalResult({key:localKey,rows:null,problem:e instanceof Error?e.message:'Could not resolve local time.'});}
  }
  const [busy,setBusy]=useState(false),[status,setStatus]=useState('');const lock=useRef(false);
+ useEffect(()=>watchAppointmentDraft(window,null,title,false,busy),[title,busy]);
  let preview:Omit<LocalEvent,'id'>[]|null=null,problem='';
  if(title.trim())try{if(local){if(localResult?.key===localKey){preview=localResult.rows;problem=localResult.problem;}}else preview=previewOccurrences({title,firstDate,frequency,count:Number(count),timed,startTime,endTime});if(preview&&hasOccurrenceOverlap(preview,events))problem='One or more timed occurrences overlaps a saved appointment. Choose other times or dates.';}catch{problem='Enter valid dates, 2–31 occurrences and, if timed, an end after the start on the same day.';}
  async function submit(){

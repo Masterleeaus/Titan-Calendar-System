@@ -15,7 +15,8 @@ function setup(initial,existingStorage,confirmDiscard=true){
  const document={getElementById:get,createElement:element,createTextNode:s=>s};
  const windowListeners=new Map();
  const window={addEventListener(name,fn){windowListeners.set(name,fn)},removeEventListener(name,fn){if(windowListeners.get(name)===fn)windowListeners.delete(name)}};
- vm.runInNewContext(script,{document,localStorage,Date,URL,window,confirm:()=>confirmDiscard});
+ class FixedDate extends Date{constructor(...args){super(...(args.length?args:['2026-12-26T00:00:00Z']));}}
+ vm.runInNewContext(script,{document,localStorage,Date:FixedDate,URL,window,confirm:()=>confirmDiscard});
  const submit=(id)=>get(id).listeners.submit({preventDefault(){}});
  const select=date=>{get('personal-day').value=date;get('personal-day').listeners.change()};
  return {get,storage,submit,select,focused:()=>focused};

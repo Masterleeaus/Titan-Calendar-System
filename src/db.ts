@@ -6,6 +6,7 @@ import {validateGoals,validateGoal,validateStoredGoal,effectiveJourney,goalSnaps
 import Dexie, {type Table} from 'dexie';
 import {loadLegacyAppointments} from './legacy-event-import.mjs';
 import {persistEventChanges} from './event-persistence.mjs';
+import {assertJson} from './portable-export.mjs';
 export type LocalEvent={id:string;title:string;start:string;allDay:boolean;end?:string};
 export type Journey={id:string;name:string;startDate:string;purpose:string;reviewEvery:number;status:'active'|'archived'};
 export type Goal={id:string;title:string;status:'active'|'completed'|'paused';parentId:string|null;journeyId?:string|null};
@@ -86,7 +87,20 @@ export async function addDecision(input:Decision){const record=decisionRecord(in
 export async function addOutcome(input:Outcome){return db.transaction('rw',db.decisions,db.outcomes,async()=>{const d=await db.decisions.get(input.decisionId);if(!d)throw new Error('Decision missing');const r=outcomeRecord(d,input);await db.outcomes.add(r);return r as Outcome;});}
 export async function addLesson(input:Omit<Lesson,'sensitive'>){return db.transaction('rw',db.decisions,db.outcomes,db.lessons,async()=>{const d=await db.decisions.get(input.decisionId),o=await db.outcomes.get(input.outcomeId);if(!d||!o)throw new Error('Source record missing');const r=lessonRecord(d,o,input);await db.lessons.add(r);return r as Lesson;});}
 export async function loadReflectionRecords(){return db.transaction('r',db.decisions,db.outcomes,db.lessons,async()=>({decisions:await db.decisions.toArray(),outcomes:await db.outcomes.toArray(),lessons:await db.lessons.toArray()}));}
-export async function deleteDecision(id:string){await db.transaction('rw',db.decisions,db.outcomes,db.lessons,async()=>{await db.lessons.where('decisionId').equals(id).delete();await db.outcomes.where('decisionId').equals(id).delete();await db.decisions.delete(id);});}
+function deletionSnapshot(decision:Decision,outcomes:Outcome[],lessons:Lesson[]){
+ const byId=(a:{id:string},b:{id:string})=>a.id<b.id?-1:a.id>b.id?1:0;
+ const snapshot={decision,outcomes:[...outcomes].sort(byId),lessons:[...lessons].sort(byId)};
+ assertJson(snapshot);return JSON.stringify(snapshot);
+}
+export async function deleteDecision(id:string,expected:{decision:Decision;outcomes:Outcome[];lessons:Lesson[]}){
+ await db.transaction('rw',db.decisions,db.outcomes,db.lessons,async()=>{
+  const current=await db.decisions.get(id);
+  const outcomes=await db.outcomes.where('decisionId').equals(id).toArray();
+  const lessons=await db.lessons.where('decisionId').equals(id).toArray();
+  if(!current||id!==expected.decision.id||deletionSnapshot(current,outcomes,lessons)!==deletionSnapshot(expected.decision,expected.outcomes,expected.lessons))throw Error('Concurrent journal change; review saved records before retrying');
+  await db.lessons.where('decisionId').equals(id).delete();await db.outcomes.where('decisionId').equals(id).delete();await db.decisions.delete(id);
+ });
+}
 
 export async function loadJourneys():Promise<Journey[]>{return (await db.journeys.toArray()).map(j=>validateStoredJourney(j) as Journey);}
 export async function saveJourney(before:Journey|null,after:Journey):Promise<Journey[]>{
