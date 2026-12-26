@@ -4,7 +4,9 @@ import {readFileSync, existsSync, statSync} from 'node:fs';
 import {resolve, sep} from 'node:path';
 import vm from 'node:vm';
 import {packageNoticeFiles} from './runtime-notices.mjs';
+import {verifyChecksums} from './dist-checksums.mjs';
 const root=resolve('dist');
+verifyChecksums(root);
 function asset(url){
  assert.ok(url.startsWith('/')&&!url.includes('..'),'Expected safe root-relative asset: '+url);
  const file=resolve(root,'.'+(url==='/'?'/index.html':url));
