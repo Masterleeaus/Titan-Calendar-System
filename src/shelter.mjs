@@ -17,3 +17,12 @@ export function toggleShelterAction(selected,id){
  return shelterActions.filter(a=>ids.has(a.id)).map(a=>a.id);
 }
 export function emptyShadowDraft(){return shadowPrompts.map(()=> '');}
+
+/** Optional, user-entered minutes. No capacity is inferred from mood or health. */
+export function recoveryBudget(available,rest,actions){
+ if(![available,rest].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=1440)||!Array.isArray(actions)||actions.length>10)throw new RangeError('Invalid recovery budget');
+ if(actions.some(n=>!Number.isSafeInteger(n)||n<1||n>1440))throw new RangeError('Invalid action duration');
+ const planned=actions.reduce((sum,n)=>sum+n,0);
+ const remaining=Math.max(0,available-rest);
+ return {planned,remaining,unallocated:Math.max(0,remaining-planned),excess:Math.max(0,rest+planned-available)};
+}
