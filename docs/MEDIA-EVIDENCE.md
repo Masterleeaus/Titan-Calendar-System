@@ -1,0 +1,9 @@
+# Private media evidence journal (IH-T003, #37 #38)
+
+The reading queue and its existing storage schema are unchanged. A dedicated private evidence journal records user-authored source classification, assessment, materiality, claim, notes, a related URL, and the time of recording. Earlier entries remain visible; corrections append a new entry. Adverse information and counterevidence are explicitly labelled rather than suppressed. Personal experiences need not be treated as factual claims. No source is automatically verified; a user's "sources reviewed" status is not a truth certification. No network requests, hidden scoring, model calls or sharing.
+
+Contract: src/media-evidence.mjs exports EVIDENCE_KEY (`individual-media-evidence-v1`), decodeEvidence, storedEvidence, appendEvidence, removeEvidence, evidenceSummary and exportEvidence. Existing db.metadata table used transactionally; exact validation, bounded rows, expected snapshot checks. Deleting a reading link does not delete its historical annotations. Explicit per-entry removal is confirmed. Unknown data fails closed. Independent versioned JSON export is available in the component.
+
+IH-A1 integration request: general portable-export currently selects only the reading queue metadata key. Add an explicit opt-in evidence journal group in the shared export and eventually a preview-only restore contract; do not silently widen existing backup selections. No shared DB schema, root config or App changes in this PR.
+
+Limitations: no RSS, automatic corroboration, semantic claim extraction, syndicated deduplication, evidence gate for a future feed, or imports yet. Source types are self-labelled, materiality flags are voluntary and source links are opened only by the user. Browser/keyboard and offline verification remain release acceptance steps.

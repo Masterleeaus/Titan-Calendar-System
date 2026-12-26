@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {db} from './db';
 import {storedReadingQueue,addReadingLink,removeReadingLink,decodeReadingQueueRecord} from './media-queue.mjs';
 import {filterReadingQueue,readingFacets} from './media-filter.mjs';
+import MediaEvidence from './MediaEvidence';
 type Link={title:string;topic:string;url:string;source:string};
 const key='individual-media-reading-queue-v1';
 async function readQueue():Promise<Link[]>{
@@ -48,5 +49,5 @@ export default function IndividualMedia(){
  <label>Link<input type="url" required maxLength={2048} value={url} onChange={e=>setUrl(e.target.value)}/></label>
  <label>Topic (optional)<input maxLength={80} value={topic} onChange={e=>setTopic(e.target.value)}/></label>
  <button type="submit">Save link</button></fieldset></form>
- <p>Automatic feeds and evidence assessments are not active in this edition.</p></section>
+ <MediaEvidence links={links}/><p>Automatic feeds and independent evidence verification are not active in this edition.</p></section>
 }
