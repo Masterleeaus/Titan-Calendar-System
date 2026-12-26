@@ -4,3 +4,9 @@
 .brand{background:#071426;color:#e6edf4;padding:1.25rem 1.5rem;border-radius:.75rem}.brand h1{margin:0;font-size:clamp(1.5rem,4vw,2.5rem)}.brand p{color:#e7b34e;margin:.5rem 0 0}
 
 .local-assistant{display:block;background:#102339;color:#edf1f7;border:1px solid #526984;border-radius:1rem;padding:1.25rem}.local-assistant h2{color:#f4cd85}.local-assistant fieldset{border:1px solid #526984;border-radius:.5rem;padding:1rem}.local-assistant label{display:block;margin:.5rem 0}.local-assistant textarea,.local-assistant select{display:block;width:100%;font:inherit;padding:.6rem;background:#09192b;color:#edf1f7;border:1px solid #71869e;border-radius:.5rem}.local-assistant textarea{min-height:7rem;resize:vertical}.local-assistant button{background:#f4cd85;color:#071426;border:0;border-radius:.5rem;padding:.7rem}.local-assistant button:disabled{opacity:.5}.local-ai-result{white-space:pre-wrap;overflow-wrap:anywhere;background:#09192b;border:1px solid #526984;border-radius:.5rem;padding:1rem}
+
+.whole-life-panel{display:block;border:1px solid #ccd1d8;background:#fff;border-radius:.75rem;padding:1rem}
+.whole-life-panel h2{margin-top:0}.whole-life-panel label{display:block;margin:.5rem 0}
+.whole-life-panel textarea{display:block;width:100%;max-width:100%;font:inherit;padding:.5rem;margin:.25rem 0 1rem}
+.whole-life-panel summary{cursor:pointer;font-weight:600}
+.whole-life-panel textarea:focus-visible,.whole-life-panel summary:focus-visible{outline:3px solid #3566bb;outline-offset:2px}

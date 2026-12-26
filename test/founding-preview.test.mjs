@@ -138,3 +138,16 @@ test('standalone warns for every pending planner draft independently',()=>{
  field('personal-media-title','source');assert.equal(pending(),true);field('personal-media-url','https://example.com/');submit('personal-media-form');assert.equal(pending(),false);
  field('journey-cadence','9');assert.equal(pending(),true);field('personal-intention','day');submit('journey-form');assert.equal(pending(),true);submit('personal-form');assert.equal(pending(),false);
 });
+test('whole-life choices and grounding draft are independent and session-only',()=>{
+ const source=html.match(/<script id="whole-life-session">([\s\S]*?)<\/script>/)[1];
+ const els=new Map(),listeners=new Set(); let calls=0,approveClear=false;
+ const el=k=>{if(!els.has(k))els.set(k,{value:'restored',checked:true,events:{},addEventListener(k,v){this.events[k]=v;}});return els.get(k);};
+ const get=k=>el('whole-life-'+k);
+ vm.runInNewContext(source,{document:{getElementById:el},confirm:()=>approveClear,window:{addEventListener(k,v){if(k==='beforeunload')listeners.add(v);},removeEventListener(k,v){if(k==='beforeunload')listeners.delete(v);}},localStorage:{getItem(){calls++;throw Error()},setItem(){calls++;throw Error()}},fetch(){calls++;throw Error()}});
+ assert.equal(listeners.size,0);assert.equal(get('flourish').checked,false);assert.equal(get('struggle').checked,false);assert.equal(get('event').value,'');
+ get('flourish').checked=true;get('struggle').checked=true;get('event').value='example';get('event').events.input();assert.equal(listeners.size,1);
+ let prevented=false;[...listeners][0]({preventDefault(){prevented=true;}});assert.equal(prevented,true);
+ get('clear-modes').events.click();assert.equal(get('flourish').checked,false);assert.equal(get('struggle').checked,false);assert.equal(get('event').value,'example');assert.equal(listeners.size,1);
+ get('clear-worksheet').events.click();assert.equal(get('event').value,'example');
+ approveClear=true;get('clear-worksheet').events.click();assert.equal(get('event').value,'');assert.equal(listeners.size,0);assert.equal(calls,0);
+});
