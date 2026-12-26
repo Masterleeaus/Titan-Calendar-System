@@ -6,7 +6,7 @@ export const MATERIALITY=Object.freeze(['unmarked','adverse-risk','countereviden
 const fields=['url','title','kind','assessment','materiality','claim','notes','relatedUrl','recordedAt'];
 function exact(v,keys){return !!v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));}
 function txt(v,max,required=false){if(typeof v!=='string'||v.length>max||required&&!v.trim())throw new RangeError('Invalid evidence text');return v.trim();}
-function link(v){const u=new URL(txt(v,2048,true));if(!['http:','https:'].includes(u.protocol)||u.username||u.password)throw new RangeError('Use a public HTTP(S) link without credentials');return u.href;}
+function link(v){const u=new URL(txt(v,2048,true));if(!['http:','https:'].includes(u.protocol)||u.username||u.password)throw new RangeError('Use a public HTTP(S) link without credentials');if(u.href.length>2048)throw new RangeError('Normalized URL is too long');return u.href;}
 export function evidenceEntry(v){
  if(!exact(v,fields)||!KINDS.includes(v.kind)||!ASSESSMENTS.includes(v.assessment)||!MATERIALITY.includes(v.materiality))throw new RangeError('Unsupported evidence entry');
  const {recordedAt}=v;
